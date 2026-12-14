@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.codemap/.local/
+.superpowers/
+packages/vscode/dist/
+*.vsix

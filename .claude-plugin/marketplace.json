@@ -1,0 +1,11 @@
+{
+  "name": "changeflow",
+  "owner": { "name": "akshar-pedada" },
+  "plugins": [
+    {
+      "name": "changeflow",
+      "source": "./packages/plugin",
+      "description": "A live, layered map of your codebase that shows what each AI turn changed."
+    }
+  ]
+}

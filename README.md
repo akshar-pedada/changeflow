@@ -1,0 +1,93 @@
+# Changeflow
+
+**See what your AI coding agent changed, on a live map of your codebase.**
+
+![Changeflow demo: after an AI turn, badges light up every part of the map it changed](docs/media/demo.gif)
+
+AI agents now write code faster than anyone can read it. Writing code is no longer the hard part. Understanding the code, and staying in control of it, is what matters now.
+
+Without that, AI coding creates a kind of blindness. One turn can touch a dozen files, and a diff tells you which lines changed, not which parts of your app moved. Turn by turn, you lose sight of your own codebase: you approve changes you never really understood, and you no longer steer where the code is going.
+
+The age of reading code file by file and line by line is ending. When an AI writes the lines, what you need to see is the shape: the parts of your app, how they connect, and what just moved. You work from a graph of your code, and you steer from it.
+
+Changeflow gives you that graph. It keeps a layered map of your code: the app, its areas, the modules inside them, their files and functions. After every AI turn it marks what changed:
+
+- **Badges** (`+` added, `~` changed, `-` removed) with the turn number, on every box up the tree, so you can spot a change from the top and follow it down.
+- **A short note** on each changed box, such as "added `refund()`, new import from Billing".
+- **Ghosts** for removed files and boxes, and green or red arrows for links the turn added or cut.
+- **A quiet dot** for edits you made yourself, so they never get mixed up with the AI's.
+- **Show diff** for any box, against the copy saved before the turn.
+- **Keep** when you've reviewed it, and the highlights clear.
+
+You steer from the map, too. `Ask AI` on any box hands your assistant a prompt about that part of the code. The AI writes the box names and descriptions; you can rename, move or merge anything in plain words, and your changes are never overwritten. The map lives in plain files in `.codemap/`, so a team can commit and share it.
+
+## Quick start
+
+1. **Install the plugin** in your AI coding assistant (see [Install](#install)).
+2. **Build the map:** open your project and run `/changeflow:map`.
+3. **Install the VS Code panel** from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=akshar-pedada.changeflow) and run `Changeflow: Open Map`.
+
+Then ask the AI for a change and watch the map light up.
+
+## VS Code panel
+
+Install [Changeflow from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=akshar-pedada.changeflow), or from the terminal:
+
+```
+code --install-extension akshar-pedada.changeflow
+```
+
+In Cursor, Windsurf or VSCodium, install it from [Open VSX](https://open-vsx.org/extension/akshar-pedada/changeflow) by searching for "Changeflow" in the Extensions view.
+
+To build it from source instead, run `npm run package -w packages/vscode` from the repo root, then `code --install-extension packages/vscode/changeflow.vsix`.
+
+Open it with the command `Changeflow: Open Map`. In the panel:
+
+- Badges (`+`, `~`, `-`) mark boxes that were added, changed or removed by the selected AI turn.
+- A dot marks a box with changes made outside the AI (hover it for `Edited outside AI`).
+- `Keep` accepts the current changes and clears the highlights.
+- The turn list shows each AI turn; pick one to see only what it changed.
+- `Ask AI` copies a prompt about the selected box to your clipboard, ready to paste into the AI chat.
+
+The extension never calls the AI, and it writes only inside `.codemap/`.
+
+To make `Ask AI` also focus the AI's chat input, open Keyboard Shortcuts, find the AI extension's "Focus Input" command, right-click it, choose `Copy Command ID`, and paste that into the `changeflow.assistantFocusCommand` setting.
+
+## Requirements
+
+- Node 20 or newer.
+- An AI coding assistant that supports plugins, hooks and skills.
+
+## Install
+
+**In the terminal**, inside the assistant, run:
+
+```
+/plugin marketplace add akshar-pedada/changeflow
+```
+
+Then install the plugin:
+
+```
+/plugin install changeflow@changeflow
+```
+
+**In VS Code**, `/plugin` is not available in the assistant's chat panel. Type `/plugins` instead to open the plugin manager, add `akshar-pedada/changeflow` on its Marketplaces tab, then install `changeflow`.
+
+The terminal and VS Code read the same settings, so a plugin installed in one also works in the other. Start a new chat after installing. The map skills then show up as `/changeflow:map` and `/changeflow:regroup`.
+
+## First use
+
+Open your project and run `/changeflow:map`. The assistant reads the code structure, proposes the grouping, and saves the map in `.codemap/`. Run `/changeflow:map refresh` later to update descriptions and place new files.
+
+## Regrouping in chat
+
+Ask in plain words, for example "rename Billing to Payments" or "move the auth helpers into the Accounts area". The assistant makes exactly that change through `/changeflow:regroup`. Anything you change is marked as yours and is never overwritten by later refreshes.
+
+## Settings
+
+`.codemap/settings.json` holds team settings. `refreshDescriptionsAfterTurn` (default `false`): when `true`, the assistant is asked, when a turn finishes, to refresh the descriptions of the boxes whose files it edited, plus any box that became outdated during a turn that ran shell commands (each such box is named once until it is refreshed).
+
+## What to commit
+
+Commit `.codemap/` so the whole team shares the map. `.codemap/.local/` holds per-machine files (recorded turns, proposals) and stays ignored; `init` creates the ignore rule for you.

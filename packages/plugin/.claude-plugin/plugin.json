@@ -1,0 +1,7 @@
+{
+  "name": "changeflow",
+  "version": "0.1.0",
+  "description": "A live, layered map of your codebase that shows what each AI turn changed.",
+  "author": { "name": "akshar-pedada" },
+  "repository": "https://github.com/akshar-pedada/changeflow"
+}

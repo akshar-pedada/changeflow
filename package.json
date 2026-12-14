@@ -1,0 +1,6 @@
+{
+  "name": "changeflow-repo",
+  "private": true,
+  "license": "MIT",
+  "workspaces": ["packages/*"]
+}

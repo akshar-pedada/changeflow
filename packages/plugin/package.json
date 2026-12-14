@@ -1,0 +1,23 @@
+{
+  "name": "@changeflow/plugin",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "bundle": "node scripts/bundle.mjs"
+  },
+  "dependencies": {
+    "@changeflow/core": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "esbuild": "0.28.2",
+    "typescript": "5.7.2",
+    "vitest": "2.1.8"
+  }
+}

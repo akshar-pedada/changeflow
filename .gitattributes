@@ -1,0 +1,2 @@
+packages/plugin/bin/wasm/*.wasm binary
+packages/plugin/bin/changeflow.mjs linguist-generated=true -diff -text

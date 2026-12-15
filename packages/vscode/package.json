@@ -2,7 +2,7 @@
   "name": "changeflow",
   "displayName": "Changeflow",
   "description": "See what your AI coding agent changed, on a live map of your codebase.",
-  "publisher": "akshar-pedada",
+  "publisher": "AksharPedada",
   "version": "0.1.0",
   "license": "MIT",
   "icon": "media/icon.png",

@@ -1,14 +1,14 @@
 # Publishing the VS Code extension
 
-The extension is published to two places: the Visual Studio Marketplace (used by VS Code) and Open VSX (used by VSCodium, Cursor and other editors). It is listed as `akshar-pedada.changeflow`.
+The extension is published to two places: the Visual Studio Marketplace (used by VS Code) and Open VSX (used by VSCodium, Cursor and other editors). It is listed as `AksharPedada.changeflow`.
 
 ## One-time setup
 
-1. **Marketplace publisher.** Sign in at https://marketplace.visualstudio.com/manage with a Microsoft account and create a publisher. The publisher ID is `akshar-pedada`; it must match `"publisher"` in `packages/vscode/package.json`.
+1. **Marketplace publisher.** Sign in at https://marketplace.visualstudio.com/manage with a Microsoft account and create a publisher. The publisher ID is `AksharPedada`; it must match `"publisher"` in `packages/vscode/package.json`.
 2. **Open VSX.** Sign in at https://open-vsx.org with GitHub, sign the publisher agreement, create an access token, then create the namespace once:
 
    ```
-   npx ovsx create-namespace akshar-pedada -p <open-vsx-token>
+   npx ovsx create-namespace AksharPedada -p <open-vsx-token>
    ```
 
 The Marketplace needs no token: the package is uploaded on the publisher page. (Command-line publishing with `vsce publish` needs a global Azure DevOps token, which Microsoft no longer issues.)
@@ -24,7 +24,7 @@ The Marketplace needs no token: the package is uploaded on the publisher page. (
    ```
 
 3. Publish the same file to both places:
-   - **Marketplace:** open https://marketplace.visualstudio.com/manage/publishers/akshar-pedada, choose **…** → **Update** on Changeflow, and upload `packages/vscode/changeflow.vsix`. It goes live once the Marketplace has verified it, usually within minutes.
+   - **Marketplace:** open https://marketplace.visualstudio.com/manage/publishers/AksharPedada, choose **…** → **Update** on Changeflow, and upload `packages/vscode/changeflow.vsix`. It goes live once the Marketplace has verified it, usually within minutes.
    - **Open VSX:**
 
      ```

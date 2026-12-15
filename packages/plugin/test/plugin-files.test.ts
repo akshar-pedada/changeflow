@@ -7,8 +7,10 @@ import { parseProposal } from '@changeflow/core';
 const PKG = fileURLToPath(new URL('..', import.meta.url));
 const REPO = resolve(PKG, '..', '..');
 const MANIFEST_DIR = '.cl' + 'aude-plugin';
-const CLI_COMMANDS = ['init', 'summary', 'export', 'apply', 'status', 'owners'];
-const CLI_FLAGS: Record<string, string[]> = { apply: ['--by-user', '--remove'], status: ['--json'], owners: ['--json'] };
+const CLI_COMMANDS = ['init', 'summary', 'export', 'apply', 'status', 'owners', 'protected', 'record-run', 'runs', 'run-result', 'sync-runs', 'thread', 'note'];
+const CLI_FLAGS: Record<string, string[]> = { apply: ['--by-user', '--remove'], status: ['--json'], owners: ['--json'], protected: ['--json'],
+  runs: ['--json', '--limit'], 'run-result': ['--file', '--set', '--note', '--failed'],
+  thread: ['--json', '--limit'] };
 const readJson = (p: string): any => JSON.parse(readFileSync(p, 'utf8'));
 
 describe('plugin manifest', () => {
@@ -33,11 +35,11 @@ describe('plugin manifest', () => {
 
 describe('hooks', () => {
   const hooks = readJson(join(PKG, 'hooks', 'hooks.json'));
-  const modeFor: Record<string, string> = { UserPromptSubmit: 'prompt', PostToolUse: 'tool', Stop: 'stop' };
+  const modeFor: Record<string, string> = { UserPromptSubmit: 'prompt', PreToolUse: 'pretool', PostToolUse: 'tool', Stop: 'stop' };
 
-  it('has a description and exactly the three events', () => {
+  it('has a description and exactly the four events', () => {
     expect(typeof hooks.description).toBe('string');
-    expect(Object.keys(hooks.hooks).sort()).toEqual(['PostToolUse', 'Stop', 'UserPromptSubmit']);
+    expect(Object.keys(hooks.hooks).sort()).toEqual(['PostToolUse', 'PreToolUse', 'Stop', 'UserPromptSubmit']);
   });
 
   it('each command runs bin/hook.mjs with the mode matching its event', () => {
@@ -47,13 +49,14 @@ describe('hooks', () => {
         expect(h.type).toBe('command');
         expect(h.command).toContain('bin/hook.mjs');
         expect(h.command.trim().split(/\s+/).pop()).toBe(modeFor[event]);
-        expect(h.timeout).toBe(event === 'Stop' ? 30 : 10);
+        expect(h.timeout).toBe({ Stop: 30, PreToolUse: 15 }[event] ?? 10);
       }
     }
   });
 
-  it('only PostToolUse has a matcher', () => {
+  it('only the tool events have a matcher', () => {
     expect(hooks.hooks.PostToolUse[0].matcher).toBe('Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell');
+    expect(hooks.hooks.PreToolUse[0].matcher).toBe('Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell');
     expect(hooks.hooks.UserPromptSubmit[0].matcher).toBeUndefined();
     expect(hooks.hooks.Stop[0].matcher).toBeUndefined();
   });
@@ -61,11 +64,11 @@ describe('hooks', () => {
 
 describe('skills', () => {
   const skillsDir = join(PKG, 'skills');
-  it('ships map and regroup', () => {
-    expect(readdirSync(skillsDir).sort()).toEqual(['map', 'regroup']);
+  it('ships map, protect, regroup and thread', () => {
+    expect(readdirSync(skillsDir).sort()).toEqual(['map', 'protect', 'regroup', 'thread']);
   });
 
-  for (const name of ['map', 'regroup']) {
+  for (const name of ['map', 'protect', 'regroup', 'thread']) {
     const text = (): string => readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8');
     it(`${name}: frontmatter has name and description`, () => {
       const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text());
@@ -89,7 +92,7 @@ describe('skills', () => {
   }
 
   it('no command in a skill has an unquoted ">" (a shell redirect)', () => {
-    for (const name of ['map', 'regroup']) {
+    for (const name of ['map', 'protect', 'regroup', 'thread']) {
       const lines = readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8').split('\n');
       for (const [i, line] of lines.entries()) {
         for (const m of line.matchAll(/`([^`]+)`/g)) {

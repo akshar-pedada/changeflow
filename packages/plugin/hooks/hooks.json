@@ -1,8 +1,11 @@
 {
-  "description": "Records each AI turn (prompt, edited files, final message) into .codemap/.local so Changeflow can show what changed.",
+  "description": "Records each AI turn (prompt, edited files, final message) into .codemap/.local so Changeflow can show what changed, and guards protected areas.",
   "hooks": {
     "UserPromptSubmit": [
       { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\" prompt", "timeout": 10 } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\" pretool", "timeout": 15 } ] }
     ],
     "PostToolUse": [
       { "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\" tool", "timeout": 10 } ] }

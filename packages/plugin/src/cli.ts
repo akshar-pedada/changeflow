@@ -1,23 +1,34 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import {
-  assignFiles, boxFingerprints, buildIndex, buildView, deleteBox, detectLang, guardUserFields, isTestFile, loadMap,
-  mergeFingerprints, outdatedBoxes, parseProposal, patternMatcher, saveBox, summarize, toPosix, validateProposal,
+  MAX_NOTE_CHARS, addNote, assignFiles, buildThread, boxFingerprints, buildIndex, buildView, deleteBox, describeRule, detectLang, findRun,
+  guardUserFields, isTestFile, loadMap, loadRuns, mergeFingerprints, outdatedBoxes, parseExperimentSettings, parseProposal,
+  parseProtectSettings, patternMatcher, protectedHits, readMetrics, recordRun, runMetrics, saveBox, saveRun, summarize,
+  syncRunResults, toPosix, validateProposal,
 } from '@changeflow/core';
-import type { Box, CodeMap, Fingerprints, ProposalIssue, StructureIndex } from '@changeflow/core';
+import type { Box, CodeMap, Fingerprints, ProposalIssue, RunCard, StructureIndex } from '@changeflow/core';
 import { findRoot, gitTopLevel } from './root.js';
 
 export interface CliResult { code: number; out: string; err: string; }
 
 const USAGE = [
   'usage: changeflow <command> [args]',
-  '  init                      create the .codemap layout',
+  '  init [<folder>]           create the .codemap layout (in <folder> to map one project of a monorepo)',
   '  summary                   print the code structure and the current map',
   '  export                    write .codemap/.local/proposal.json from the current map',
   '  apply [--by-user]         validate and save .codemap/.local/proposal.json',
   '        [--remove <id>|<from>:<to>[,...]]  with --by-user: let a box or edge the person removed stay removed',
   '  status [--json]           map problems, regrouping needs, unsorted files, outdated boxes',
   '  owners [--json] <path>... print the box that owns each path',
+  '  protected [--json] <path>...  print the protected rule each path breaks, if any',
+  '  record-run --command=<cmd> [--prompt=<p>] [--session=<s>] [--turn=<n>] [--cwd=<dir>] [--note=<text>] [--json]',
+  '                            save an experiment card for a run starting now',
+  '  runs [--json] [--limit <n>]  list experiment cards, newest first, after attaching results that landed',
+  '  run-result <id|last> [--file <path>] [--set <name>=<value>]... [--note <text>] [--failed]',
+  '                            attach results or a note to a run, or mark it failed',
+  '  sync-runs                 attach results that landed to waiting runs',
+  '  thread [--json] [--limit <n>]  your thread of work: turns, runs and notes, newest first, by session',
+  '  note <text>...            add a note to your thread',
 ].join('\n');
 
 class Fail extends Error {}
@@ -27,8 +38,17 @@ interface Removals { boxes: string[]; edges: Array<[string, string]>; }
 /** The flags each command accepts; any other flag is a usage error. */
 const FLAGS: Record<string, string[]> = {
   init: [], summary: [], export: [], apply: ['--by-user', '--remove'], status: ['--json'], owners: ['--json'],
+  protected: ['--json'],
+  'record-run': ['--command', '--prompt', '--session', '--turn', '--cwd', '--note', '--json'],
+  runs: ['--json', '--limit'],
+  'run-result': ['--file', '--set', '--note', '--failed'],
+  'sync-runs': [],
+  thread: ['--json', '--limit'],
+  note: [],
 };
-const VALUE_FLAGS = new Set(['--remove']);
+/** Commands that take plain arguments: init at most one folder, the others any number of paths. */
+const TAKES_ARGS = new Set(['init', 'owners', 'protected', 'run-result', 'note']);
+const VALUE_FLAGS = new Set(['--remove', '--command', '--prompt', '--session', '--turn', '--cwd', '--note', '--limit', '--file', '--set']);
 const usage = (message: string): Fail => new Fail(`error: ${message}\n${USAGE}`);
 
 /** Strict argument parsing: an unknown flag, a missing flag value or a stray argument fails before anything runs. */
@@ -39,7 +59,9 @@ function parseArgs(cmd: string, rest: string[]): { flags: Set<string>; values: R
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (!a.startsWith('--')) {
-      if (cmd !== 'owners') throw usage(`"${cmd}" takes no argument "${a}"`);
+      if (!TAKES_ARGS.has(cmd)) throw usage(`"${cmd}" takes no argument "${a}"`);
+      if (cmd === 'init' && args.length > 0) throw usage('"init" takes at most one folder');
+      if (cmd === 'run-result' && args.length > 0) throw usage('"run-result" takes one run id');
       args.push(a);
       continue;
     }
@@ -48,7 +70,7 @@ function parseArgs(cmd: string, rest: string[]): { flags: Set<string>; values: R
     if (!FLAGS[cmd].includes(name)) throw usage(`unknown flag "${a}" for "${cmd}"`);
     if (VALUE_FLAGS.has(name)) {
       const v = eq < 0 ? rest[++i] : a.slice(eq + 1);
-      if (v === undefined || v.startsWith('--')) throw usage(`${name} needs a value`);
+      if (v === undefined || (eq < 0 && v.startsWith('--'))) throw usage(`${name} needs a value`);
       (values[name] ??= []).push(v);
     } else {
       if (eq >= 0) throw usage(`${name} takes no value`);
@@ -264,12 +286,13 @@ async function status(root: string, asJson: boolean): Promise<string> {
   return out;
 }
 
+const normPaths = (root: string, paths: string[]): string[] => paths.map((p) => {
+  const rel = isAbsolute(p) ? relative(root, p) : p;
+  return toPosix(rel).replace(/^(\.\/)+/, '');
+});
+
 async function owners(root: string, paths: string[], asJson: boolean): Promise<string> {
-  const norm = paths.map((p) => {
-    const abs = isAbsolute(p) ? p : null;
-    const rel = abs ? relative(root, abs) : p;
-    return toPosix(rel).replace(/^(\.\/)+/, '');
-  });
+  const norm = normPaths(root, paths);
   const files: StructureIndex['files'] = {};
   for (const p of norm) {
     files[p] = {
@@ -285,6 +308,163 @@ async function owners(root: string, paths: string[], asJson: boolean): Promise<s
   return Object.entries(result).map(([p, id]) => `${p}\t${id ?? '-'}`).join('\n') + '\n';
 }
 
+function readSettings(root: string): unknown {
+  try { return readJsonFile(join(root, '.codemap', 'settings.json')); } catch { return {}; }
+}
+
+/** The protected rule each path breaks. JSON: { mode, hits: { path: description } } for the hook. */
+async function protectedCmd(root: string, paths: string[], asJson: boolean): Promise<string> {
+  const settings = parseProtectSettings(readSettings(root));
+  const { map } = await loadMap(root);
+  const hits = protectedHits(map, settings.rules, normPaths(root, paths));
+  if (asJson) {
+    const out: Record<string, string> = {};
+    for (const h of hits) out[h.path] = describeRule(h.rule);
+    return json({ mode: settings.mode, hits: out });
+  }
+  if (hits.length === 0) return 'No protected paths.\n';
+  return hits.map((h) => `${h.path}\t${describeRule(h.rule)}`).join('\n') + '\n';
+}
+
+// ---- experiment cards ----
+
+const one = (values: Record<string, string[]>, flag: string): string | undefined => values[flag]?.[values[flag].length - 1];
+const fmtNum = (n: number): string => (Math.abs(n) >= 1000 || n === Math.trunc(n) ? String(n) : n.toPrecision(4).replace(/\.?0+$/, ''));
+const fmtDelta = (d: number | null): string => (d === null || d === 0 ? '' : ` (${d > 0 ? '+' : ''}${fmtNum(d)})`);
+
+function recordRunCmd(root: string, values: Record<string, string[]>, asJson: boolean): Promise<string> {
+  const command = one(values, '--command');
+  if (!command || command.trim() === '') throw usage('record-run needs --command');
+  const turn = Number(one(values, '--turn') ?? 0);
+  return loadMap(root).then(({ map }) => {
+    const card = recordRun(root, map, {
+      command, prompt: one(values, '--prompt'), session: one(values, '--session'),
+      turn: Number.isInteger(turn) && turn >= 0 ? turn : 0, cwd: one(values, '--cwd'), note: one(values, '--note'),
+    });
+    return asJson ? json(card) : `Recorded run ${card.id} (${card.changed.length} files changed since ${card.base ? `run ${card.base}` : 'the last commit'}).\n`;
+  });
+}
+
+function runLines(map: CodeMap, cards: RunCard[], c: RunCard): string {
+  const label = (id: string): string => map.boxes[id]?.name.value ?? id;
+  const lines = [`${c.id}  ${c.at.slice(0, 16).replace('T', ' ')}  ${c.command}`];
+  if (c.prompt) lines.push(`  why: ${c.prompt.split('\n')[0].slice(0, 200)}`);
+  if (c.note) lines.push(`  note: ${c.note}`);
+  const since = c.base ? `since run ${c.base}` : 'since the last commit';
+  lines.push(c.changed.length === 0 ? `  changed: nothing ${since}`
+    : `  changed ${since}: ${c.boxes.length ? c.boxes.map(label).join(', ') : 'unsorted files'} (${c.changed.length} files: ${c.changed.slice(0, 6).join(', ')}${c.changed.length > 6 ? ', ...' : ''})`);
+  if (c.result.status === 'pending') lines.push('  result: waiting');
+  else if (c.result.status === 'failed') lines.push('  result: failed');
+  else lines.push(`  result (${c.result.source}): ${runMetrics(cards, c.id).map((m) => `${m.name} ${fmtNum(m.value)}${fmtDelta(m.delta)}`).join(', ')}`);
+  if (c.snapshot) lines.push(`  code: ${c.snapshot}`);
+  return lines.join('\n');
+}
+
+async function runsCmd(root: string, values: Record<string, string[]>, asJson: boolean): Promise<string> {
+  syncRunResults(root, parseExperimentSettings(readSettings(root)));
+  const cards = loadRuns(root);
+  const raw = one(values, '--limit');
+  const limit = raw === undefined ? 10 : Number(raw);
+  if (!Number.isInteger(limit) || limit < 1) throw usage('--limit needs a whole number of at least 1');
+  const shown = cards.slice(-limit).reverse();
+  if (asJson) return json(shown.map((c) => ({ ...c, metrics: runMetrics(cards, c.id) })));
+  if (shown.length === 0) return 'No runs recorded yet.\n';
+  const { map } = await loadMap(root);
+  return shown.map((c) => runLines(map, cards, c)).join('\n\n') + '\n';
+}
+
+function runResultCmd(root: string, ref: string | undefined, values: Record<string, string[]>, flags: Set<string>): string {
+  if (!ref) throw usage('run-result needs a run id or "last"');
+  const cards = loadRuns(root);
+  const card = findRun(cards, ref);
+  if (!card) throw new Fail(`error: run-result: no run "${ref}"; see "changeflow runs"`);
+  const file = one(values, '--file');
+  const sets = values['--set'] ?? [];
+  const note = one(values, '--note');
+  if (!file && sets.length === 0 && note === undefined && !flags.has('--failed')) throw usage('run-result needs --file, --set, --note or --failed');
+  if (flags.has('--failed') && (file || sets.length > 0)) throw usage('--failed cannot be combined with --file or --set');
+  const now = new Date().toISOString();
+  if (file || sets.length > 0) {
+    const metrics: Record<string, number> = {};
+    let source = 'set by hand';
+    let sourceMtime = 0;
+    if (file) {
+      const rel = toPosix(isAbsolute(file) ? relative(root, file) : file);
+      let text: string;
+      try { text = readFileSync(join(root, rel), 'utf8'); sourceMtime = statSync(join(root, rel)).mtimeMs; } catch {
+        throw new Fail(`error: run-result: cannot read "${file}"`);
+      }
+      const read = readMetrics(text, rel);
+      if (!read) throw new Fail(`error: run-result: "${file}" has no numeric metrics (a JSON object, or JSON lines)`);
+      Object.assign(metrics, read);
+      source = rel;
+    }
+    for (const kv of sets) {
+      const at = kv.indexOf('=');
+      const name = at > 0 ? kv.slice(0, at).trim() : '';
+      const value = Number(kv.slice(at + 1));
+      if (!name || at < 0 || kv.slice(at + 1).trim() === '' || !Number.isFinite(value)) throw usage(`--set "${kv}" is not <name>=<number>`);
+      metrics[name] = value;
+    }
+    card.result = { status: 'done', at: now, source, sourceMtime, metrics };
+  }
+  if (flags.has('--failed')) card.result = { status: 'failed', at: now };
+  if (note !== undefined) card.note = note.slice(0, MAX_NOTE_CHARS);
+  saveRun(root, card);
+  return `Updated run ${card.id}.\n`;
+}
+
+// ---- the thread ----
+
+const stamp = (iso: string): string => iso.slice(0, 16).replace('T', ' ');
+const firstLine = (t: string, n: number): string => {
+  const l = t.split('\n').map((x) => x.trim()).find((x) => x !== '') ?? '';
+  return l.length > n ? `${l.slice(0, n - 1)}…` : l;
+};
+
+async function threadCmd(root: string, values: Record<string, string[]>, asJson: boolean): Promise<string> {
+  syncRunResults(root, parseExperimentSettings(readSettings(root)));
+  const raw = one(values, '--limit');
+  const limit = raw === undefined ? 30 : Number(raw);
+  if (!Number.isInteger(limit) || limit < 1) throw usage('--limit needs a whole number of at least 1');
+  const { map } = await loadMap(root);
+  const items = buildThread(root, map).slice(-limit).reverse();
+  if (asJson) return json(items);
+  if (items.length === 0) return 'Your thread is empty. Turns, runs and notes are added as you work.\n';
+  const label = (id: string): string => map.boxes[id]?.name.value ?? id;
+  const out: string[] = [];
+  let session: string | null = null;
+  for (const it of items) {
+    if (it.session !== session) {
+      session = it.session;
+      out.push(`${out.length ? '\n' : ''}Session ${session ? session.slice(0, 8) : '(outside a session)'}`);
+    }
+    if (it.kind === 'note') { out.push(`  ${stamp(it.at)}  note: ${it.text}`); continue; }
+    if (it.kind === 'run') {
+      const c = it.card;
+      const result = c.result.status === 'pending' ? 'waiting for results' : c.result.status === 'failed' ? 'failed'
+        : it.metrics.map((m) => `${m.name} ${fmtNum(m.value)}${fmtDelta(m.delta)}`).join(', ');
+      out.push(`  ${stamp(c.at)}  run ${c.id}: ${firstLine(c.command, 100)} -> ${result}${c.note ? ` (note: ${c.note})` : ''}`);
+      continue;
+    }
+    const did = it.boxes.length ? `changed ${it.boxes.map(label).join(', ')} (${it.files.length} files)`
+      : it.files.length ? `changed ${it.files.length} unsorted files` : it.ranShell ? 'ran commands' : 'no code changes';
+    out.push(`  ${stamp(it.at)}  turn ${it.turn}: "${firstLine(it.prompt, 120)}" -> ${did}${it.runs.length ? `; launched run ${it.runs.join(', ')}` : ''}`);
+    if (it.message) out.push(`      AI: ${firstLine(it.message, 160)}`);
+  }
+  return out.join('\n') + '\n';
+}
+
+/** The folder `init` maps: the git top level, or the folder given (relative to where the command runs). */
+function initRoot(cwd: string, folder: string | undefined): string {
+  if (folder === undefined) return gitTopLevel(cwd);
+  const dir = resolve(cwd, folder);
+  let isDir = false;
+  try { isDir = statSync(dir).isDirectory(); } catch { /* missing */ }
+  if (!isDir) throw new Fail(`error: init: "${folder}" is not a folder`);
+  return dir;
+}
+
 export async function run(argv: string[], cwd: string): Promise<CliResult> {
   const [cmd, ...rest] = argv;
   try {
@@ -293,7 +473,7 @@ export async function run(argv: string[], cwd: string): Promise<CliResult> {
     const byUser = flags.has('--by-user');
     const remove = parseRemovals(values['--remove'] ?? []);
     if (!byUser && (remove.boxes.length > 0 || remove.edges.length > 0)) throw usage('--remove needs --by-user');
-    const root = cmd === 'init' ? gitTopLevel(resolve(cwd)) : findRoot(resolve(cwd));
+    const root = cmd === 'init' ? initRoot(resolve(cwd), args[0]) : findRoot(resolve(cwd));
     const asJson = flags.has('--json');
     let out: string;
     switch (cmd) {
@@ -302,6 +482,23 @@ export async function run(argv: string[], cwd: string): Promise<CliResult> {
       case 'export': out = await exportMap(root); break;
       case 'apply': out = await apply(root, byUser, remove); break;
       case 'status': out = await status(root, asJson); break;
+      case 'protected': out = await protectedCmd(root, args, asJson); break;
+      case 'record-run': out = await recordRunCmd(root, values, asJson); break;
+      case 'runs': out = await runsCmd(root, values, asJson); break;
+      case 'run-result': out = runResultCmd(root, args[0], values, flags); break;
+      case 'thread': out = await threadCmd(root, values, asJson); break;
+      case 'note': {
+        const text = args.join(' ').trim();
+        if (text === '') throw usage('note needs some text');
+        addNote(root, text);
+        out = 'Noted.\n';
+        break;
+      }
+      case 'sync-runs': {
+        const ids = syncRunResults(root, parseExperimentSettings(readSettings(root)));
+        out = ids.length ? `Results attached to: ${ids.join(', ')}\n` : 'No new results.\n';
+        break;
+      }
       default: out = await owners(root, args, asJson);
     }
     return { code: 0, out, err: '' };

@@ -1,5 +1,5 @@
 import { readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 /** After a git operation, file changes are ignored for `ms` milliseconds (they come from git, not the AI). */
 export class QuietWindow {
@@ -17,11 +17,23 @@ export class QuietWindow {
 }
 
 /**
- * Finds the git directory for a workspace root.
- * A `.git` directory is returned as is. A `.git` file with `gitdir: <path>` (worktrees, submodules)
- * resolves that path against the root. Anything else gives null.
+ * Finds the git directory for a map root: the root's own `.git`, or the nearest one above it
+ * (a map of one project inside a monorepo). Null when there is none.
  */
 export function resolveGitDir(root: string): string | null {
+  for (let dir = resolve(root); ; dir = dirname(dir)) {
+    const found = gitDirAt(dir);
+    if (found !== null) return found;
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/**
+ * The git directory of one folder.
+ * A `.git` directory is returned as is. A `.git` file with `gitdir: <path>` (worktrees, submodules)
+ * resolves that path against the folder. Anything else gives null.
+ */
+function gitDirAt(root: string): string | null {
   const dotGit = join(root, '.git');
   let isDir: boolean;
   try {

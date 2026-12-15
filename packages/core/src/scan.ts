@@ -44,13 +44,22 @@ function sameDir(a: string, b: string): boolean {
   try { return norm(a) === norm(b); } catch { return false; }
 }
 
+/**
+ * Files git knows under `root`, relative to `root`. `root` may be the repo's top level or any folder inside it
+ * (a project in a monorepo): `ls-files` run in a subfolder lists only that subtree, relative to it. In a subfolder
+ * the folder's own `.gitignore` also applies to tracked files, as it does when the folder is walked.
+ */
 async function gitList(root: string): Promise<string[] | null> {
   try {
     const top = (await execFileP('git', ['-C', root, 'rev-parse', '--show-toplevel'])).stdout.trim();
-    if (!top || !sameDir(top, root)) return null;
+    if (!top) return null;
     const { stdout } = await execFileP('git', ['-C', root, 'ls-files', '--cached', '--others', '--exclude-standard', '-z'],
       { maxBuffer: 256 * 1024 * 1024 });
-    return stdout.split('\0').filter(Boolean).map(toPosix);
+    const listed = stdout.split('\0').filter(Boolean).map(toPosix);
+    if (sameDir(top, root)) return listed;
+    const ig = ignore();
+    try { ig.add(await fs.readFile(join(root, '.gitignore'), 'utf8')); } catch { /* no .gitignore */ }
+    return listed.filter(p => !ig.ignores(p));
   } catch { return null; }
 }
 
@@ -73,7 +82,9 @@ async function walkList(root: string): Promise<string[]> {
 }
 
 export async function listSourceFiles(root: string): Promise<string[]> {
-  const candidates = (await gitList(root)) ?? (await walkList(root));
+  // A folder git ignores entirely lists nothing; walk it instead.
+  const listed = await gitList(root);
+  const candidates = listed && listed.length > 0 ? listed : await walkList(root);
   const kept: string[] = [];
   for (const rel of new Set(candidates)) if (await accept(root, rel)) kept.push(rel);
   return kept.sort();

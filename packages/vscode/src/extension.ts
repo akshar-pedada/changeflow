@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import * as vscode from 'vscode';
 import { EVENTS_FILE, setWasmDir, toPosix } from '@changeflow/core';
 import { shouldReindex } from './changes.js';
@@ -11,10 +11,33 @@ import { DEBOUNCE_MS, Pump } from './pump.js';
 import type { WebviewMessage } from './protocol.js';
 import { BASELINE_SCHEME, BaselineProvider, VsCodeHost, readText } from './vscodeHost.js';
 
-function pickRoot(): string | null {
+const hasMap = (dir: string): boolean => existsSync(join(dir, '.codemap'));
+
+/**
+ * The folder whose map the panel shows. In order: the `changeflow.mapFolder` setting; a workspace folder with a map;
+ * a map in a subfolder (one project of a monorepo), preferring the one holding the active editor's file; else the
+ * first workspace folder, where `/changeflow:map` would build one.
+ */
+async function pickRoot(): Promise<string | null> {
   const folders = vscode.workspace.workspaceFolders ?? [];
-  const withMap = folders.find((f) => existsSync(join(f.uri.fsPath, '.codemap')));
-  return (withMap ?? folders[0])?.uri.fsPath ?? null;
+  if (folders.length === 0) return null;
+  const setting = vscode.workspace.getConfiguration('changeflow').get<string>('mapFolder', '').trim();
+  if (setting !== '') {
+    for (const f of folders) {
+      const dir = resolve(f.uri.fsPath, setting);
+      if (hasMap(dir)) return dir;
+    }
+  }
+  const withMap = folders.find((f) => hasMap(f.uri.fsPath));
+  if (withMap) return withMap.uri.fsPath;
+  const found = await vscode.workspace.findFiles('**/.codemap/settings.json', '**/node_modules/**', 50);
+  const roots = [...new Set(found.map((u) => dirname(dirname(u.fsPath))))].sort();
+  if (roots.length > 0) {
+    const active = vscode.window.activeTextEditor?.document.uri.fsPath;
+    const holding = active ? roots.filter((r) => active.startsWith(r + sep)).sort((a, b) => b.length - a.length)[0] : undefined;
+    return holding ?? roots[0];
+  }
+  return folders[0].uri.fsPath;
 }
 
 function debounce(fn: () => void): { run(): void; dispose(): void } {
@@ -50,11 +73,11 @@ function html(panel: vscode.WebviewPanel, dist: vscode.Uri, sidePanel: boolean):
 </html>`;
 }
 
-export function activate(context: vscode.ExtensionContext): void {
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
   const dist = vscode.Uri.joinPath(context.extensionUri, 'dist');
   setWasmDir(join(dist.fsPath, 'wasm'));
 
-  const root = pickRoot();
+  const root = await pickRoot();
   const empty = vscode.Uri.from({ scheme: BASELINE_SCHEME, path: '/empty' });
   const host = new VsCodeHost(root ?? '', empty);
   const controller = root !== null ? new Controller(root, host) : null;
@@ -101,11 +124,14 @@ export function activate(context: vscode.ExtensionContext): void {
   // The pump orders hook events and debounced file batches on the controller's queue.
   const pump = new Pump({ target: controller, readEvents: () => reader.readNew(), isQuiet: (now) => quiet.isQuiet(now), onError: fail });
   const mapChanged = debounce(() => { controller.onMapChanged().catch(fail); });
-  context.subscriptions.push({ dispose: () => { pump.dispose(); mapChanged.dispose(); } });
+  const resultsChanged = debounce(() => { controller.onResults().catch(fail); });
+  const threadChanged = debounce(() => { controller.onThreadChanged().catch(fail); });
+  context.subscriptions.push({ dispose: () => { pump.dispose(); mapChanged.dispose(); resultsChanged.dispose(); threadChanged.dispose(); } });
 
   const rel = (uri: vscode.Uri): string => toPosix(relative(root, uri.fsPath));
   const onFile = (kind: 'create' | 'change' | 'delete') => (uri: vscode.Uri): void => {
     const path = rel(uri);
+    if (kind !== 'delete' && controller.isResultPath(path)) resultsChanged.run();
     let isDir = false;
     if (kind === 'create') { try { isDir = statSync(uri.fsPath).isDirectory(); } catch { /* gone already */ } }
     if (!shouldReindex(path, kind, isDir)) return;
@@ -123,6 +149,11 @@ export function activate(context: vscode.ExtensionContext): void {
     new vscode.RelativePattern(root, '.codemap/{boxes/*.json,settings.json,.local/fingerprints.json}'));
   context.subscriptions.push(mapFiles,
     mapFiles.onDidChange(mapChanged.run), mapFiles.onDidCreate(mapChanged.run), mapFiles.onDidDelete(mapChanged.run));
+
+  const journal = vscode.workspace.createFileSystemWatcher(
+    new vscode.RelativePattern(root, '.codemap/.local/journal/{thread.jsonl,runs/*.json}'));
+  context.subscriptions.push(journal,
+    journal.onDidChange(threadChanged.run), journal.onDidCreate(threadChanged.run), journal.onDidDelete(threadChanged.run));
 
   const gitDir = resolveGitDir(root);
   if (gitDir !== null) {

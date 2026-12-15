@@ -74,11 +74,76 @@ Then install the plugin:
 
 **In VS Code**, `/plugin` is not available in the assistant's chat panel. Type `/plugins` instead to open the plugin manager, add `akshar-pedada/changeflow` on its Marketplaces tab, then install `changeflow`.
 
-The terminal and VS Code read the same settings, so a plugin installed in one also works in the other. Start a new chat after installing. The map skills then show up as `/changeflow:map` and `/changeflow:regroup`.
+The terminal and VS Code read the same settings, so a plugin installed in one also works in the other. Start a new chat after installing. The skills then show up as `/changeflow:map`, `/changeflow:regroup`, `/changeflow:protect` and `/changeflow:thread`.
 
 ## First use
 
 Open your project and run `/changeflow:map`. The assistant reads the code structure, proposes the grouping, and saves the map in `.codemap/`. Run `/changeflow:map refresh` later to update descriptions and place new files.
+
+## One project in a monorepo
+
+In a monorepo you usually care about one project, not the whole repo. Map just that folder:
+
+```
+/changeflow:map projects/my-model
+```
+
+The map is saved in `projects/my-model/.codemap/`, and only files in that folder are on it. Each project can have its own map. The assistant can keep running from the repo's top folder: every edit is recorded in the map of the folder that holds the edited file.
+
+The VS Code panel finds a map in a subfolder by itself, preferring the one that holds the file you have open. To pick one, set `changeflow.mapFolder` (for example `projects/my-model`).
+
+## Protected areas
+
+Some code must not change quietly: evaluation metrics, test splits, benchmark data, the loss function. Mark it protected in `.codemap/settings.json`, or ask in plain words, such as "protect the eval code and the test splits", which runs `/changeflow:protect`.
+
+```json
+{
+  "protected": [
+    "data/splits/**",
+    { "path": "eval/metrics.py", "reason": "how results are scored" },
+    { "box": "evaluation", "reason": "the benchmark harness" }
+  ],
+  "onProtectedEdit": "ask"
+}
+```
+
+An entry is a path or glob, a folder (everything inside it), or a map box (the box and every box inside it). `onProtectedEdit` sets what happens when the AI edits a protected file:
+
+- `"ask"` (default): the assistant asks you before each edit, and says which rule it breaks.
+- `"block"`: the edit is refused, and the AI is told to explain what it wanted to change instead.
+- `"warn"`: the edit goes ahead.
+
+In every mode, a turn that changed protected files ends with a warning naming them. The panel marks protected boxes, and flags in the warning colour the boxes and turns that changed protected files. That includes changes made by scripts the AI ran, which the assistant cannot check before they happen. While any area is protected, the assistant also asks you before the AI edits `.codemap/settings.json` itself.
+
+## Your thread of work
+
+Research is a loop: change the code, run it, wait, read the results, decide what to try next. Across days and sessions it is easy to lose the thread. Changeflow keeps it for you: one timeline of your work, grouped by session, in the panel's **Thread** tab.
+
+- **Turns:** what you asked the AI, what it said, and which boxes it changed. Unlike the highlights in the Turns tab, these stay after you press Keep.
+- **Runs:** an experiment card for each training or evaluation run the AI launches, linked to the turn that launched it (see below).
+- **Notes:** a line you want to keep, such as "dead end: augmentation hurts" or "next: try warmup". Ask the assistant to note it, or run `changeflow note <text>`. A note joins the session you are working in.
+
+The thread is yours alone. It is saved in `.codemap/.local/journal/`, which git ignores, so it never leaves your machine, and everyone in a shared repo keeps their own. Ask the assistant "where was I?" or "what have I tried?" (this runs `/changeflow:thread`) to review it.
+
+### Experiment cards
+
+Each run's card keeps:
+
+- **Why:** the prompt that led to the run.
+- **What changed:** the boxes and files changed since the previous run (or since the last commit, for the first one).
+- **The command** it ran.
+- **The code:** a git copy of the exact code the run used, kept under `refs/changeflow/runs/<id>`. Your branch, index and stash are never touched. `git diff <ref>` compares a run with your working tree, and `git worktree add ../old-run <ref>` checks it out next to the repo.
+- **Results**, once they land, with the change from the previous run for each metric.
+
+Runs are caught by their command, just before they start: a script started through `python`, `torchrun`, `accelerate launch`, `sbatch`, `bash` and similar launchers, whose command names training, evaluation, fine-tuning, a sweep, a benchmark or an experiment. Test runs never count. Results are picked up when a run writes `metrics.json`, `results.json`, `eval_results.json` or `metrics.jsonl` (the last line counts) anywhere in the map's folder. When several runs are waiting, a results file goes to the run whose command names its folder (for example `--out outputs/run7`). Ask the assistant to log numbers ("log acc 0.82 for the last run"), add a note to a run, or mark it failed.
+
+To match your own setup, set the commands and result files in `.codemap/settings.json`:
+
+```json
+{ "experiments": { "commands": ["python main.py*", "bash scripts/launch_*.sh"], "results": ["outputs/**/scores.json"] } }
+```
+
+`"enabled": false` turns run cards off.
 
 ## Regrouping in chat
 
@@ -86,7 +151,7 @@ Ask in plain words, for example "rename Billing to Payments" or "move the auth h
 
 ## Settings
 
-`.codemap/settings.json` holds team settings. `refreshDescriptionsAfterTurn` (default `false`): when `true`, the assistant is asked, when a turn finishes, to refresh the descriptions of the boxes whose files it edited, plus any box that became outdated during a turn that ran shell commands (each such box is named once until it is refreshed).
+`.codemap/settings.json` holds team settings. `protected` and `onProtectedEdit` are described in [Protected areas](#protected-areas). `refreshDescriptionsAfterTurn` (default `false`): when `true`, the assistant is asked, when a turn finishes, to refresh the descriptions of the boxes whose files it edited, plus any box that became outdated during a turn that ran shell commands (each such box is named once until it is refreshed).
 
 ## What to commit
 

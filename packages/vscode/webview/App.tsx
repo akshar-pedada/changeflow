@@ -12,6 +12,25 @@ export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () =>
   return <button onClick={onToggle}>{open ? 'Hide panel' : 'Show panel'}</button>;
 }
 
+/** Before the first map: what to do, and buttons that copy the exact command to send to the AI. */
+export function EmptyState({ post }: { post: Post }) {
+  return (
+    <div className="empty-state">
+      <h2>No map yet</h2>
+      <p>Changeflow draws its map from your code once the AI has built it. Press <b>Build map</b>, then paste the copied
+        command into the AI chat and send it. The map appears here when it is ready.</p>
+      <p>In a monorepo, the command maps just the project of the file you have open.</p>
+      <div className="buttons">
+        <button onClick={() => post({ type: 'buildMap', local: false })}>Build map</button>
+        <button className="secondary" onClick={() => post({ type: 'buildMap', local: true })}>Build map, keep it out of git</button>
+      </div>
+      <p className="hint">The first button builds a map you can commit to share with your team. The second lists the map in
+        <code>.git/info/exclude</code>, so it stays on your machine.</p>
+      <p className="hint">Needs the Changeflow plugin in your AI assistant; see the extension's page for the two install steps.</p>
+    </div>
+  );
+}
+
 interface AppProps {
   state: PanelState | null; post: Post;
   /** Whether the side panel is shown; the host remembers the choice. */
@@ -30,7 +49,7 @@ export function App({ state, post, sidePanel, onToggleSidePanel }: AppProps) {
   const fileGhosts = useMemo(() => (state?.deco?.ghosts ?? []).filter((n) => n.kind === 'file'), [state?.deco]);
 
   if (!state || state.status === 'loading') return <div className="notice">Reading the code…</div>;
-  if (state.status === 'empty') return <div className="notice">Run `/changeflow:map` in AI to build it.</div>;
+  if (state.status === 'empty') return <EmptyState post={post} />;
 
   const keepDisabled = state.turns.length === 0 && state.outsideCount === 0;
   const changes = state.turns.length + state.outsideCount;

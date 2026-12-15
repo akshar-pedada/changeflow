@@ -98,13 +98,18 @@ export function validateProposal(map: CodeMap, index: StructureIndex): { issues:
   }
 
   // Patterns that match nothing.
+  // A pattern that matches only test files breaks the rule that tests are never assigned. One that matches no
+  // code at all is only a warning: a folder of data files next to the code that reads them is normal.
   const sourcePaths = Object.keys(index.files).filter(p => !index.files[p].isTest).sort();
+  const testPaths = Object.keys(index.files).filter(p => index.files[p].isTest).sort();
   for (const b of boxes) {
     for (const f of b.files) {
       const m = patternMatcher(f.pattern);
-      if (sourcePaths.some(p => p === f.pattern || m(p))) continue;
+      const hits = (p: string) => p === f.pattern || m(p);
+      if (sourcePaths.some(hits)) continue;
       const text = `box "${b.id}" has the file pattern "${f.pattern}" that matches no source file`;
-      issues.push(f.setBy === 'user' ? warn(text, b.id) : err(`${text}: fix or remove it`, b.id));
+      if (f.setBy === 'ai' && testPaths.some(hits)) issues.push(err(`${text}, only test files, which are never assigned: fix or remove it`, b.id));
+      else issues.push(warn(`${text}; fine for a folder that holds only data files, otherwise fix or remove it`, b.id));
     }
   }
 

@@ -3,7 +3,7 @@
   "displayName": "Changeflow",
   "description": "See what your AI coding agent changed, on a live map of your codebase.",
   "publisher": "AksharPedada",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "icon": "media/icon.png",
   "galleryBanner": {

@@ -10,23 +10,26 @@ const MAX_DIFFS = 10;
 
 /** Serves saved file contents (by sha1) so a diff can show the text from before a turn. */
 export class BaselineProvider implements vscode.TextDocumentContentProvider {
-  constructor(private readonly root: string | null) {}
+  /** `root` gives the current map folder, which can change while the window is open. */
+  constructor(private readonly root: () => string | null) {}
 
-  private store: BaselineStore | null = null;
+  private store: { root: string; store: BaselineStore } | null = null;
 
   provideTextDocumentContent(uri: vscode.Uri): string {
     // uri path: /<sha>/<repo path>
     const sha = uri.path.split('/')[1] ?? '';
-    if (this.root === null || !existsSync(join(this.root, '.codemap'))) return '';
-    this.store ??= new BaselineStore(this.root);
-    return this.store.get(sha) ?? '';
+    const root = this.root();
+    if (root === null || !existsSync(join(root, '.codemap'))) return '';
+    if (this.store?.root !== root) this.store = { root, store: new BaselineStore(root) };
+    return this.store.store.get(sha) ?? '';
   }
 }
 
 export class VsCodeHost implements Host {
   panel: vscode.WebviewPanel | null = null;
 
-  constructor(private readonly root: string, private readonly empty: vscode.Uri) {}
+  /** `root` is the current map folder; the extension sets it when it switches maps. */
+  constructor(public root: string, private readonly empty: vscode.Uri) {}
 
   post(state: PanelState): void {
     void this.panel?.webview.postMessage({ type: 'state', state });

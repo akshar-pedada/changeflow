@@ -103,9 +103,10 @@ describe('validateProposal', () => {
     const e = errors([...valid(), ...kids]);
     expect(e).toEqual([expect.objectContaining({ boxId: 'backend', message: expect.stringContaining('has 10 child boxes (max 7)') })]);
   });
-  test('ai pattern that matches nothing is an error; user pattern a warning', () => {
+  test('a pattern that matches no code is a warning (a data folder is fine), from the AI or the user', () => {
     const ai = run([...valid(), box('dead', 'backend', 'module', ['nope/**'])]);
-    expect(ai.issues).toContainEqual(expect.objectContaining({ level: 'error', boxId: 'dead', message: expect.stringContaining('"nope/**"') }));
+    expect(ai.issues.filter(i => i.level === 'error')).toEqual([]);
+    expect(ai.issues).toContainEqual(expect.objectContaining({ level: 'warning', boxId: 'dead', message: expect.stringContaining('"nope/**" that matches no source file; fine for a folder that holds only data files') }));
     const user = run([...valid(), box('dead', 'backend', 'module', [['nope/**', 'user']])]);
     expect(user.issues.filter(i => i.level === 'error')).toEqual([]);
     expect(user.issues).toContainEqual(expect.objectContaining({ level: 'warning', boxId: 'dead' }));
@@ -182,7 +183,7 @@ describe('validateProposal', () => {
     expect(w.message).toContain('backend/routers (');
   });
   test('issues sorted: errors first, then boxId, then message', () => {
-    const r = run([...valid(), box('zz', 'backend', 'module', ['nope/**']), box('aa', 'backend', 'module', ['nope/**'], { name: { value: '', setBy: 'ai' } }),
+    const r = run([...valid(), box('zz', 'backend', 'module', ['backend/tests/**']), box('aa', 'backend', 'module', ['backend/tests/**'], { name: { value: '', setBy: 'ai' } }),
       box('ww', 'backend', 'module', [['nope/**', 'user']])]);
     const keys = r.issues.map(i => `${i.level}:${i.boxId}`);
     expect(keys).toEqual(['error:aa', 'error:aa', 'error:zz', 'warning:ww']);

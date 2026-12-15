@@ -40,5 +40,6 @@ export type WebviewMessage =
   | { type: 'keep' } | { type: 'selectTurn'; turn: number | null }
   | { type: 'openSymbol'; path: string; line: number } | { type: 'openFile'; path: string }
   | { type: 'diff'; id: string } | { type: 'askAi'; id: string } | { type: 'tests'; id: string }
-  | { type: 'sidePanel'; open: boolean };   // handled by the extension, never by the Controller
+  | { type: 'sidePanel'; open: boolean }    // handled by the extension, never by the Controller
+  | { type: 'buildMap'; local: boolean };   // handled by the extension: copies the command that builds a map
 export type HostMessage = { type: 'state'; state: PanelState };

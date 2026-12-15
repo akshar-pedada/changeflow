@@ -37,7 +37,7 @@ Install [Changeflow from the VS Code Marketplace](https://marketplace.visualstud
 code --install-extension AksharPedada.changeflow
 ```
 
-In Cursor, Windsurf or VSCodium, install it from [Open VSX](https://open-vsx.org/extension/AksharPedada/changeflow) by searching for "Changeflow" in the Extensions view.
+Cursor, Windsurf and VSCodium use Open VSX, where Changeflow is not listed yet: build the `.vsix` as below and install it with **Extensions: Install from VSIX…**.
 
 To build it from source instead, run `npm run package -w packages/vscode` from the repo root, then `code --install-extension packages/vscode/changeflow.vsix`.
 
@@ -60,21 +60,36 @@ To make `Ask AI` also focus the AI's chat input, open Keyboard Shortcuts, find t
 
 ## Install
 
-**In the terminal**, inside the assistant, run:
+Changeflow has two parts: a **plugin** for your AI coding assistant, which records what each turn changes and builds the map, and the **VS Code panel**, which shows it.
+
+### The plugin, in VS Code
+
+1. In the assistant's chat panel, type `/plugins` and press Enter. (`/plugin`, without the s, works only in the terminal.)
+2. Open the **Marketplaces** tab.
+3. Paste only the repository name, nothing else:
+
+   ```
+   akshar-pedada/changeflow
+   ```
+
+4. Add it, then install **changeflow** from the list.
+5. Start a new chat.
+
+### The plugin, in the terminal
+
+Run these one at a time, inside the assistant:
 
 ```
 /plugin marketplace add akshar-pedada/changeflow
 ```
 
-Then install the plugin:
-
 ```
 /plugin install changeflow@changeflow
 ```
 
-**In VS Code**, `/plugin` is not available in the assistant's chat panel. Type `/plugins` instead to open the plugin manager, add `akshar-pedada/changeflow` on its Marketplaces tab, then install `changeflow`.
+Then start a new chat.
 
-The terminal and VS Code read the same settings, so a plugin installed in one also works in the other. Start a new chat after installing. The skills then show up as `/changeflow:map`, `/changeflow:regroup`, `/changeflow:protect` and `/changeflow:thread`.
+The terminal and VS Code read the same settings, so a plugin installed in one also works in the other. The skills show up as `/changeflow:map`, `/changeflow:regroup`, `/changeflow:protect` and `/changeflow:thread`.
 
 ## First use
 
@@ -155,4 +170,7 @@ Ask in plain words, for example "rename Billing to Payments" or "move the auth h
 
 ## What to commit
 
-Commit `.codemap/` so the whole team shares the map. `.codemap/.local/` holds per-machine files (recorded turns, proposals) and stays ignored; `init` creates the ignore rule for you.
+You choose, when you build the map:
+
+- **Share it with the team:** commit `.codemap/`, so everyone sees the same map. `.codemap/.local/` (recorded turns, your thread, proposals) stays ignored either way; `init` creates that rule for you.
+- **Keep it on your machine:** build it with `/changeflow:map local` (or `/changeflow:map <folder> local`), or press **Build map, keep it out of git** in the panel. The map folder is then listed in `.git/info/exclude`, which git never commits, so nothing changes for anyone else in a shared repo.

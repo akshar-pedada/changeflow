@@ -192,9 +192,19 @@ describe('apply', () => {
     ['bad JSON', () => writeFileSync(local('proposal.json'), '{ nope')],
     ['duplicate id', () => writeProposal([...validBoxes(), box('api', 'backend', 'module')])],
     ['8 child areas', () => writeProposal([...validBoxes(), ...Array.from({ length: 8 }, (_, i) => box(`x${i}`, 'app', 'area'))])],
-    ['dead glob', () => writeProposal([...validBoxes(), box('dead', 'backend', 'module', ['nope/**'])])],
+    ['test-only glob', () => writeProposal([...validBoxes(), box('dead', 'backend', 'module', ['backend/tests/**'])])],
     ['cycle', () => writeProposal([...validBoxes(), box('x', 'y', 'module'), box('y', 'x', 'module')])],
   ];
+  test('a box over a folder of data files only is saved, with a warning', async () => {
+    mkdirSync(join(dir, 'backend', 'links'), { recursive: true });
+    writeFileSync(join(dir, 'backend', 'links', 'gdelt.json'), '{}');
+    writeProposal([...validBoxes(), box('links', 'backend', 'module', ['backend/links/**'])]);
+    const r = await run(['apply'], dir);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('warning [links]: box "links" has the file pattern "backend/links/**" that matches no source file; fine for a folder that holds only data files');
+    expect(existsSync(join(dir, '.codemap', 'boxes', 'links.json'))).toBe(true);
+  });
+
   for (const [name, setup] of bad) {
     test(`invalid proposal (${name}) exits 1 and leaves the map untouched`, async () => {
       await applyValid();

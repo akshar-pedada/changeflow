@@ -3840,7 +3840,7 @@ var require_picomatch2 = __commonJS({
 });
 
 // src/main.ts
-import { dirname as dirname2, join as join9 } from "node:path";
+import { dirname as dirname3, join as join9 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ../core/src/limits.ts
@@ -6372,12 +6372,15 @@ function validateProposal(map, index) {
     }
   }
   const sourcePaths = Object.keys(index.files).filter((p) => !index.files[p].isTest).sort();
+  const testPaths = Object.keys(index.files).filter((p) => index.files[p].isTest).sort();
   for (const b of boxes) {
     for (const f of b.files) {
       const m = patternMatcher(f.pattern);
-      if (sourcePaths.some((p) => p === f.pattern || m(p))) continue;
+      const hits = (p) => p === f.pattern || m(p);
+      if (sourcePaths.some(hits)) continue;
       const text2 = `box "${b.id}" has the file pattern "${f.pattern}" that matches no source file`;
-      issues.push(f.setBy === "user" ? warn(text2, b.id) : err2(`${text2}: fix or remove it`, b.id));
+      if (f.setBy === "ai" && testPaths.some(hits)) issues.push(err2(`${text2}, only test files, which are never assigned: fix or remove it`, b.id));
+      else issues.push(warn(`${text2}; fine for a folder that holds only data files, otherwise fix or remove it`, b.id));
     }
   }
   const assignment = assignFiles(map, index);
@@ -6942,8 +6945,9 @@ function buildThread(root, map) {
 }
 
 // src/cli.ts
+import { execFileSync as execFileSync2 } from "node:child_process";
 import { existsSync as existsSync4, mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync3, rmSync as rmSync2, statSync as statSync3, writeFileSync as writeFileSync2 } from "node:fs";
-import { isAbsolute, join as join8, relative as relative2, resolve as resolve4 } from "node:path";
+import { dirname as dirname2, isAbsolute, join as join8, relative as relative2, resolve as resolve4 } from "node:path";
 
 // src/root.ts
 import { execFileSync } from "node:child_process";
@@ -6977,7 +6981,8 @@ function gitTopLevel(start2) {
 // src/cli.ts
 var USAGE = [
   "usage: changeflow <command> [args]",
-  "  init [<folder>]           create the .codemap layout (in <folder> to map one project of a monorepo)",
+  "  init [<folder>] [--local] create the .codemap layout (in <folder> to map one project of a monorepo;",
+  "                            --local keeps the map out of git through .git/info/exclude)",
   "  summary                   print the code structure and the current map",
   "  export                    write .codemap/.local/proposal.json from the current map",
   "  apply [--by-user]         validate and save .codemap/.local/proposal.json",
@@ -6997,7 +7002,7 @@ var USAGE = [
 var Fail = class extends Error {
 };
 var FLAGS = {
-  init: [],
+  init: ["--local"],
   summary: [],
   export: [],
   apply: ["--by-user", "--remove"],
@@ -7076,12 +7081,38 @@ var writeLocal = (root, name2, text2) => {
 };
 var readJsonFile = (path3) => JSON.parse(readFileSync3(path3, "utf8"));
 var sortedBoxes = (map) => Object.values(map.boxes).sort((a, b) => cmp4(a.id, b.id));
-function init2(root) {
+function init2(root, local2) {
   const dir = join8(root, ".codemap");
   ensureGitignore(root);
   mkdirSync3(join8(dir, "boxes"), { recursive: true });
   if (!existsSync4(join8(dir, "settings.json"))) writeFileSync2(join8(dir, "settings.json"), json({ refreshDescriptionsAfterTurn: false }), "utf8");
   return `${root}
+${local2 ? excludeFromGit(root) : ""}`;
+}
+function excludeFromGit(root) {
+  const gitOut = (args2) => {
+    try {
+      return execFileSync2("git", args2, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    } catch {
+      return null;
+    }
+  };
+  const exclude = gitOut(["rev-parse", "--git-path", "info/exclude"]);
+  const prefix = gitOut(["rev-parse", "--show-prefix"]);
+  if (exclude === null || prefix === null) return "Not a git repository: nothing to keep out of git.\n";
+  const file = resolve4(root, exclude);
+  const line = `/${toPosix(prefix)}.codemap/`;
+  let text2 = "";
+  try {
+    text2 = readFileSync3(file, "utf8");
+  } catch {
+  }
+  if (!text2.split(/\r?\n/).some((l) => l.trim() === line)) {
+    mkdirSync3(dirname2(file), { recursive: true });
+    writeFileSync2(file, `${text2}${text2 === "" || text2.endsWith("\n") ? "" : "\n"}${line}
+`, "utf8");
+  }
+  return `Kept out of git: ${line} is listed in .git/info/exclude (this clone only).
 `;
 }
 async function summary(root) {
@@ -7456,7 +7487,7 @@ async function run2(argv, cwd) {
     let out2;
     switch (cmd) {
       case "init":
-        out2 = init2(root);
+        out2 = init2(root, flags2.has("--local"));
         break;
       case "summary":
         out2 = await summary(root);
@@ -7509,7 +7540,7 @@ async function run2(argv, cwd) {
 }
 
 // src/main.ts
-setWasmDir(join9(dirname2(fileURLToPath(import.meta.url)), "wasm"));
+setWasmDir(join9(dirname3(fileURLToPath(import.meta.url)), "wasm"));
 var r = await run2(process.argv.slice(2), process.cwd());
 if (r.out) process.stdout.write(r.out);
 if (r.err) process.stderr.write(r.err);

@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import {
   MAX_NOTE_CHARS, addNote, assignFiles, buildThread, boxFingerprints, buildIndex, buildView, deleteBox, describeRule, detectLang, findRun,
   guardUserFields, isTestFile, loadMap, loadRuns, mergeFingerprints, outdatedBoxes, parseExperimentSettings, parseProposal,
@@ -13,7 +14,8 @@ export interface CliResult { code: number; out: string; err: string; }
 
 const USAGE = [
   'usage: changeflow <command> [args]',
-  '  init [<folder>]           create the .codemap layout (in <folder> to map one project of a monorepo)',
+  '  init [<folder>] [--local] create the .codemap layout (in <folder> to map one project of a monorepo;',
+  '                            --local keeps the map out of git through .git/info/exclude)',
   '  summary                   print the code structure and the current map',
   '  export                    write .codemap/.local/proposal.json from the current map',
   '  apply [--by-user]         validate and save .codemap/.local/proposal.json',
@@ -37,7 +39,7 @@ class Fail extends Error {}
 interface Removals { boxes: string[]; edges: Array<[string, string]>; }
 /** The flags each command accepts; any other flag is a usage error. */
 const FLAGS: Record<string, string[]> = {
-  init: [], summary: [], export: [], apply: ['--by-user', '--remove'], status: ['--json'], owners: ['--json'],
+  init: ['--local'], summary: [], export: [], apply: ['--by-user', '--remove'], status: ['--json'], owners: ['--json'],
   protected: ['--json'],
   'record-run': ['--command', '--prompt', '--session', '--turn', '--cwd', '--note', '--json'],
   runs: ['--json', '--limit'],
@@ -119,12 +121,34 @@ const writeLocal = (root: string, name: string, text: string): void => {
 const readJsonFile = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
 const sortedBoxes = (map: CodeMap): Box[] => Object.values(map.boxes).sort((a, b) => cmp(a.id, b.id));
 
-function init(root: string): string {
+function init(root: string, local: boolean): string {
   const dir = join(root, '.codemap');
   ensureGitignore(root);
   mkdirSync(join(dir, 'boxes'), { recursive: true });
   if (!existsSync(join(dir, 'settings.json'))) writeFileSync(join(dir, 'settings.json'), json({ refreshDescriptionsAfterTurn: false }), 'utf8');
-  return `${root}\n`;
+  return `${root}\n${local ? excludeFromGit(root) : ''}`;
+}
+
+/**
+ * Keeps the map out of git for this clone only: lists the map folder in `.git/info/exclude`, which is never
+ * committed, so nothing changes for anyone else in a shared repo.
+ */
+function excludeFromGit(root: string): string {
+  const gitOut = (args: string[]): string | null => {
+    try { return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; }
+  };
+  const exclude = gitOut(['rev-parse', '--git-path', 'info/exclude']);
+  const prefix = gitOut(['rev-parse', '--show-prefix']);
+  if (exclude === null || prefix === null) return 'Not a git repository: nothing to keep out of git.\n';
+  const file = resolve(root, exclude);
+  const line = `/${toPosix(prefix)}.codemap/`;
+  let text = '';
+  try { text = readFileSync(file, 'utf8'); } catch { /* no exclude file yet */ }
+  if (!text.split(/\r?\n/).some((l) => l.trim() === line)) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}${line}\n`, 'utf8');
+  }
+  return `Kept out of git: ${line} is listed in .git/info/exclude (this clone only).\n`;
 }
 
 async function summary(root: string): Promise<string> {
@@ -477,7 +501,7 @@ export async function run(argv: string[], cwd: string): Promise<CliResult> {
     const asJson = flags.has('--json');
     let out: string;
     switch (cmd) {
-      case 'init': out = init(root); break;
+      case 'init': out = init(root, flags.has('--local')); break;
       case 'summary': out = await summary(root); break;
       case 'export': out = await exportMap(root); break;
       case 'apply': out = await apply(root, byUser, remove); break;

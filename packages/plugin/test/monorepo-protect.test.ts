@@ -60,6 +60,18 @@ describe('init <folder>', () => {
     expect(report.coverage.unsorted).toBe(0);
   });
 
+  it('--local keeps the map out of git, for this clone only, once', async () => {
+    const r = await run(['init', 'projects/shop', '--local'], top);
+    expect(r.out).toContain('Kept out of git: /projects/shop/.codemap/ is listed in .git/info/exclude');
+    await run(['init', '--local'], proj);
+    const exclude = readFileSync(join(top, '.git', 'info', 'exclude'), 'utf8');
+    expect(exclude.split('\n').filter(l => l === '/projects/shop/.codemap/')).toHaveLength(1);
+    writeFileSync(join(proj, '.codemap', 'settings.json'), '{}');
+    const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: top, encoding: 'utf8' });
+    expect(status).not.toContain('.codemap');
+    expect(status).toContain('projects/shop/backend');
+  });
+
   it('rejects a missing folder and a second folder', async () => {
     expect((await run(['init', 'nope'], top)).err).toContain('"nope" is not a folder');
     expect((await run(['init', 'a', 'b'], top)).err).toContain('at most one folder');

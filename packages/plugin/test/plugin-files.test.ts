@@ -8,7 +8,7 @@ const PKG = fileURLToPath(new URL('..', import.meta.url));
 const REPO = resolve(PKG, '..', '..');
 const MANIFEST_DIR = '.cl' + 'aude-plugin';
 const CLI_COMMANDS = ['init', 'summary', 'export', 'apply', 'status', 'owners', 'protected', 'record-run', 'runs', 'run-result', 'sync-runs', 'thread', 'note'];
-const CLI_FLAGS: Record<string, string[]> = { apply: ['--by-user', '--remove'], status: ['--json'], owners: ['--json'], protected: ['--json'],
+const CLI_FLAGS: Record<string, string[]> = { init: ['--local'], apply: ['--by-user', '--remove'], status: ['--json'], owners: ['--json'], protected: ['--json'],
   runs: ['--json', '--limit'], 'run-result': ['--file', '--set', '--note', '--failed'],
   thread: ['--json', '--limit'] };
 const readJson = (p: string): any => JSON.parse(readFileSync(p, 'utf8'));

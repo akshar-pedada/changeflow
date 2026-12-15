@@ -1,7 +1,7 @@
 ---
 name: map
 description: Build or refresh the Changeflow map in .codemap/. Use for /changeflow:map, or when asked to build or refresh the codebase map.
-argument-hint: "[refresh | <folder>]"
+argument-hint: "[refresh | <folder>] [local]"
 ---
 
 # Changeflow map
@@ -12,13 +12,13 @@ You build the layered map of this codebase by writing a proposal and letting the
 
 ## 1. First build (no argument, or no map yet)
 
-1. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" init` (or `init <folder>` for one project, as above).
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" init` (or `init <folder>` for one project, as above). If the arguments include `local`, or the user asked to keep the map out of git, add `--local`: the map is then listed in `.git/info/exclude`, so it is never committed.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" export`. This writes `.codemap/.local/proposal.json`.
 3. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" summary` and read the code structure it prints.
 4. Read at most about 15 key files: entry points, route files, configs, READMEs. Do not read the whole repo.
 5. Read `.codemap/.local/proposal.json` (step 2 created it), then write the full map to it, following the grouping rules below.
-6. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" apply`. If it prints errors, nothing was saved: fix the proposal and run `apply` again until it succeeds.
-7. Tell the user the number of boxes saved and the coverage line from the output. Say the map is saved in `.codemap/boxes/` and that `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" status` checks it.
+6. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" apply`. If it prints errors, nothing was saved: fix the proposal and run `apply` again until it succeeds. A warning that a pattern matches no source file is fine when that folder holds only data files; otherwise fix the pattern.
+7. Tell the user the number of boxes saved and the coverage line from the output. If the map was not built with `--local`, add one line: it can be committed to share with the team, or kept out of git with `init --local`. Say the map is saved in `.codemap/boxes/` and that `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" status` checks it.
 
 If `apply` reports that an existing box file is broken, tell the user which file it is and stop. Do not edit box files.
 

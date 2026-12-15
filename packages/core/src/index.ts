@@ -21,3 +21,6 @@ export { summarize } from './summary.js';
 export * from './events.js';
 export * from './proposal.js';
 export * from './fingerprint.js';
+export * from './protect.js';
+export * from './experiments.js';
+export * from './thread.js';

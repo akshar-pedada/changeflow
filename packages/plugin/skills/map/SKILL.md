@@ -1,16 +1,18 @@
 ---
 name: map
 description: Build or refresh the Changeflow map in .codemap/. Use for /changeflow:map, or when asked to build or refresh the codebase map.
-argument-hint: "[refresh]"
+argument-hint: "[refresh | <folder>]"
 ---
 
 # Changeflow map
 
 You build the layered map of this codebase by writing a proposal and letting the CLI validate and save it. Every command is run as `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" <cmd>` from the project folder.
 
+**One project of a monorepo.** If the argument is a folder (for example `projects/my-model`), map only that folder. In step 1 run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" init <folder>`, then run every later command from inside that folder (`cd <folder>` first, in the same shell command). The map is saved in `<folder>/.codemap/`, and its file patterns are relative to that folder. If the user has more than one mapped project, run the commands from inside the one they mean.
+
 ## 1. First build (no argument, or no map yet)
 
-1. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" init`.
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" init` (or `init <folder>` for one project, as above).
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" export`. This writes `.codemap/.local/proposal.json`.
 3. Run `node "${CLAUDE_PLUGIN_ROOT}/bin/changeflow.mjs" summary` and read the code structure it prints.
 4. Read at most about 15 key files: entry points, route files, configs, READMEs. Do not read the whole repo.

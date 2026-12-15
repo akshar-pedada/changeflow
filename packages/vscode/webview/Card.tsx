@@ -50,6 +50,12 @@ export function CardBody({ node, deco, ghost, post }: { node: ViewNode; deco: No
           <button className="chip" onClick={(e) => { stop(e); post({ type: 'remove', id: node.id }); }}>Remove this box?</button>
         )}
         {node.flags.includes('needs-regrouping') && <span className="chip">needs regrouping</span>}
+        {deco?.protectedChanged && <span className="chip warn" title="This turn changed protected files here">changed protected files</span>}
+        {deco?.protectedFiles !== undefined && !deco.protectedChanged && (
+          <span className="chip" title="Listed as protected in .codemap/settings.json">
+            {deco.protectedFiles >= node.fileCount ? 'protected' : `${deco.protectedFiles} protected`}
+          </span>
+        )}
         {deco?.outdated && <span className="chip">outdated description</span>}
         {deco && deco.changesInside > 0 && <span className="chip">{deco.changesInside} changes inside</span>}
       </div>

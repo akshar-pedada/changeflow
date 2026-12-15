@@ -62,7 +62,8 @@
     "@vscode/vsce": "4.1.1"
   },
   "activationEvents": [
-    "workspaceContains:.codemap/boxes"
+    "workspaceContains:.codemap/boxes",
+    "workspaceContains:**/.codemap/settings.json"
   ],
   "contributes": {
     "commands": [
@@ -82,6 +83,11 @@
           "type": "string",
           "default": "",
           "description": "Command run after \"Ask AI\" copies a box to the clipboard, to focus the AI's chat input."
+        },
+        "changeflow.mapFolder": {
+          "type": "string",
+          "default": "",
+          "description": "Folder of the map to show, relative to the workspace folder, such as projects/my-model. Leave empty to find it: a map at the workspace folder, else one in a subfolder (the one holding the open file)."
         }
       }
     }

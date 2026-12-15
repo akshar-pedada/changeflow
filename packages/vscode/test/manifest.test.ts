@@ -18,7 +18,7 @@ describe('extension manifest', () => {
   });
 
   it('activates only where a map exists', () => {
-    expect(pkg.activationEvents).toEqual(['workspaceContains:.codemap/boxes']);
+    expect(pkg.activationEvents).toEqual(['workspaceContains:.codemap/boxes', 'workspaceContains:**/.codemap/settings.json']);
   });
 
   it('leaves the assistant focus command empty by default', () => {

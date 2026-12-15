@@ -60,3 +60,37 @@ input { color: var(--vscode-input-foreground); background: var(--vscode-input-ba
 .turn-row { display: block; width: 100%; text-align: left; border: none; border-radius: 0; background: none; color: var(--vscode-foreground); padding: 6px 12px; }
 .turn-row.on { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
 .turn-message { padding: 0 12px 6px; color: var(--vscode-descriptionForeground); }
+
+/* Protected areas: a change there is a warning, so it uses the editor's warning colour. */
+.chip.warn { color: var(--vscode-editorWarning-foreground); border-color: var(--vscode-editorWarning-foreground); }
+.turn-protected { font-size: 11px; padding: 2px 8px 6px; color: var(--vscode-editorWarning-foreground); }
+
+/* Experiments tab */
+.run-list { list-style: none; margin: 0; padding: 0; }
+.run { padding: 8px; border-bottom: 1px solid var(--vscode-panel-border); font-size: 12px; }
+.run-head { display: flex; justify-content: space-between; align-items: center; }
+.run-when { color: var(--vscode-descriptionForeground); }
+.run-cmd { display: block; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.run-why { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.run-note { font-style: italic; }
+.run-changed, .run-metrics { margin-top: 4px; }
+.run-changed .chip { margin: 0 4px 0 0; cursor: pointer; }
+.metric { margin-right: 10px; }
+.delta { color: var(--vscode-descriptionForeground); }
+.chip.run-pending { color: var(--vscode-descriptionForeground); }
+.chip.run-failed { color: var(--vscode-errorForeground); border-color: var(--vscode-errorForeground); }
+.run-ref { margin-top: 4px; font-size: 10px; color: var(--vscode-descriptionForeground); user-select: text; }
+
+/* Thread tab */
+.thread-session { border-bottom: 1px solid var(--vscode-panel-border); }
+.thread-session-head { margin: 0; padding: 6px 8px; font-size: 11px; font-weight: 600; color: var(--vscode-descriptionForeground); }
+.thread-list { list-style: none; margin: 0; padding: 0; }
+.thread-item { padding: 6px 8px; font-size: 12px; border-top: 1px solid var(--vscode-panel-border); }
+.thread-item .run { padding: 0; border: none; }
+.thread-when { display: block; font-size: 10px; color: var(--vscode-descriptionForeground); }
+.thread-kind { font-weight: 600; margin-right: 4px; }
+.thread-prompt, .thread-message { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thread-did { margin-top: 2px; }
+.thread-did .chip { margin: 0 4px 0 0; cursor: pointer; }
+.thread-message { color: var(--vscode-descriptionForeground); }
+.thread-note { font-style: italic; }

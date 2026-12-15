@@ -121,6 +121,33 @@ describe('Controller', () => {
     expect(existsSync(join(dir, '.codemap/.local/turns.json'))).toBe(true);
   });
 
+  it('marks protected boxes, and turns and boxes that changed protected files', async () => {
+    writeFileSync(join(dir, '.codemap', 'settings.json'), JSON.stringify({
+      protected: [{ box: 'api', reason: 'API contract' }, 'backend/services/items.py'],
+    }));
+    await c.start();
+    await c.handle({ type: 'open', id: 'backend' });
+    const api = c.state.view!.nodes.find((n) => n.id === 'api')!;
+    expect(c.state.deco?.nodes.api).toMatchObject({ protectedFiles: api.fileCount });
+    expect(c.state.deco?.nodes.data).toMatchObject({ protectedFiles: 1 });
+    expect(c.state.deco?.nodes.data.protectedChanged).toBeUndefined();
+    await aiTurn();
+    expect(c.state.turns[0].protectedFiles).toEqual([ITEMS]);
+    expect(c.state.deco?.nodes.api).toMatchObject({ badge: '~', protectedChanged: true });
+    await c.handle({ type: 'crumb', id: 'app' });
+    expect(c.state.deco?.nodes.backend).toMatchObject({ protectedChanged: true });
+    expect(c.state.deco?.nodes.frontend?.protectedFiles).toBeUndefined();
+  });
+
+  it('shows no protected marks without protected areas', async () => {
+    await c.start();
+    await aiTurn();
+    expect(c.state.turns[0].protectedFiles).toBeUndefined();
+    await c.handle({ type: 'open', id: 'backend' });
+    expect(c.state.deco?.nodes.api.protectedChanged).toBeUndefined();
+    expect(c.state.deco?.nodes.api.protectedFiles).toBeUndefined();
+  });
+
   it('rename saves a user-set name', async () => {
     await c.start();
     await c.handle({ type: 'rename', id: 'backend', name: '  Server  ' });

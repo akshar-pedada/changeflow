@@ -84,7 +84,7 @@ export function App({ state, post, sidePanel, onToggleSidePanel }: AppProps) {
         </main>
         {sidePanel && (
           <Sidebar node={picked?.node ?? null} deco={picked ? state.deco?.nodes[picked.node.id] ?? null : null}
-            ghost={picked?.ghost ?? false} turns={state.turns} selectedTurn={state.selectedTurn} post={post} />
+            ghost={picked?.ghost ?? false} turns={state.turns} selectedTurn={state.selectedTurn} post={post} thread={state.thread} />
         )}
       </div>
     </div>

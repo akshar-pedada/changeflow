@@ -47,6 +47,12 @@ describe('resolveGitDir', () => {
     expect(resolveGitDir(root)).toBe(join(root, 'real-git-dir'));
   });
 
+  it('finds the .git of an enclosing repo for a map in a subfolder', () => {
+    mkdirSync(join(root, '.git'));
+    mkdirSync(join(root, 'projects', 'model'), { recursive: true });
+    expect(resolveGitDir(join(root, 'projects', 'model'))).toBe(join(root, '.git'));
+  });
+
   it('returns null when there is no .git', () => {
     expect(resolveGitDir(root)).toBeNull();
   });

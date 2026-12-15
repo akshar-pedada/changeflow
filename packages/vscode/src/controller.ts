@@ -1,14 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  MAX_NAME_CHARS, ancestorsOf, boxFingerprints, buildFileView, buildView, deleteBox, outdatedBoxes, saveBox,
+  MAX_NAME_CHARS, ancestorsOf, boxFingerprints, buildFileView, buildThread, buildView, deleteBox, outdatedBoxes,
+  parseExperimentSettings, parseProtectSettings, patternMatcher, protectedBoxes, protectedHits, saveBox,
+  syncRunResults, toPosix,
 } from '@changeflow/core';
-import type { Box, CodeMap, Fingerprints, ViewNode, ChangeflowEvent } from '@changeflow/core';
+import type { Box, CodeMap, Fingerprints, ThreadItem, ViewNode, ChangeflowEvent } from '@changeflow/core';
 import { decorateFile, decorateView } from './decorate.js';
 import { MapModel } from './model.js';
 import type { Snapshot } from './model.js';
 import { promptText } from './prompt.js';
-import type { PanelState, TurnSummary, WebviewMessage } from './protocol.js';
+import type { NodeDeco, PanelState, RunSummary, ThreadItemView, TurnSummary, WebviewMessage } from './protocol.js';
 import { BaselineStore, loadHighlights, saveHighlights } from './store.js';
 import { TurnLog } from './turns.js';
 import type { TurnFileChange } from './turns.js';
@@ -25,6 +27,7 @@ export interface Host {
 }
 
 const baseName = (p: string): string => p.slice(p.lastIndexOf('/') + 1);
+const blankDeco = (): NodeDeco => ({ badge: null, turns: [], note: '', changesInside: 0, outside: false, outdated: false });
 const sorted = (l: Iterable<string>): string[] => [...new Set(l)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
@@ -37,6 +40,9 @@ export class Controller {
   private filePath: string | null = null;
   private filter: number | 'all' = 'all';
   private queue: Promise<void> = Promise.resolve();
+  private thread: ThreadItem[] = [];
+  /** Shown pieces of the thread; older ones stay in the journal. */
+  static readonly MAX_THREAD = 150;
 
   constructor(private readonly root: string, private readonly host: Host) {}
 
@@ -71,6 +77,7 @@ export class Controller {
       const old = this.model.snapshot.map;
       await this.model.reloadMap();
       this.fixNav(old);
+      this.loadThread();
       this.post();
     });
   }
@@ -101,6 +108,23 @@ export class Controller {
       }
     });
   }
+  /** The journal changed on disk: a turn ended, a note was added, a run was recorded or got its result. */
+  onThreadChanged(): Promise<void> {
+    return this.run(async () => { this.loadThread(); this.post(); });
+  }
+  /** A results file was written: attach it to the run waiting for it. */
+  onResults(): Promise<void> {
+    return this.run(async () => {
+      if (syncRunResults(this.root, parseExperimentSettings(this.settings())).length > 0) { this.loadThread(); this.post(); }
+    });
+  }
+  /** Whether a root-relative path is where runs write results (settings.json `experiments.results`). */
+  isResultPath(path: string): boolean {
+    const p = toPosix(path);
+    if (p.split('/').some((s) => s === '.codemap' || s === 'node_modules' || s === '.git')) return false;
+    return parseExperimentSettings(this.settings()).results.some((g) => patternMatcher(g)(p));
+  }
+
   handle(msg: WebviewMessage): Promise<void> { return this.run(() => this.dispatch(msg)); }
 
   get state(): PanelState { return this.build(); }
@@ -125,6 +149,8 @@ export class Controller {
     this.store = store;
     this.log = new TurnLog(loadHighlights(this.root), (c) => store.put(c));
     this.boxId = Object.values(this.model.snapshot.map.boxes).find((b) => b.parent === null)?.id ?? null;
+    try { syncRunResults(this.root, parseExperimentSettings(this.settings())); } catch { /* attach next time */ }
+    this.loadThread();
     this.status = 'ready';
     this.post();
   }
@@ -165,6 +191,7 @@ export class Controller {
     const snap = this.model.snapshot;
     const h = this.log.highlights;
     const turn = this.filter === 'all' ? null : this.filter;
+    const guard = this.guard(snap, h.turns.flatMap((t) => t.files.map((f) => f.path)));
     const crumbs: PanelState['crumbs'] = [];
     let view: PanelState['view'] = null;
     let deco: PanelState['deco'] = null;
@@ -178,18 +205,62 @@ export class Controller {
         fileDeco = decorateFile(this.filePath, h, turn);
       } else {
         view = buildView(snap.map, snap.index, snap.assignment, this.boxId);
-        deco = decorateView(view, snap.map, h, { turn, outdated: this.outdated(snap) });
+        deco = decorateView(view, snap.map, h, { turn, outdated: this.outdated(snap), isProtected: guard.isProtected });
+        for (const n of view.nodes) {
+          const count = guard.boxes.has(n.id) ? n.fileCount : this.filesOf(snap, n.id).filter(guard.isProtected).length;
+          if (count > 0) deco.nodes[n.id] = { ...(deco.nodes[n.id] ?? blankDeco()), protectedFiles: count };
+        }
       }
     }
-    const turns: TurnSummary[] = h.turns.map((t) => ({
-      turn: t.turn, prompt: t.prompt, message: t.message,
-      boxesChanged: new Set(t.files.map((f) => f.owner?.chain[0]).filter((x): x is string => x !== undefined)).size,
-      files: t.files.length,
-    }));
+    const turns: TurnSummary[] = h.turns.map((t) => {
+      const touched = sorted(t.files.map((f) => f.path).filter(guard.isProtected));
+      return {
+        turn: t.turn, prompt: t.prompt, message: t.message,
+        boxesChanged: new Set(t.files.map((f) => f.owner?.chain[0]).filter((x): x is string => x !== undefined)).size,
+        files: t.files.length,
+        ...(touched.length > 0 ? { protectedFiles: touched } : {}),
+      };
+    });
     return {
       status: this.status, problems: snap.problems, crumbs, view, deco, file, fileDeco,
-      turns, selectedTurn: turn, outsideCount: Object.keys(h.outside).length,
+      turns, selectedTurn: turn, outsideCount: Object.keys(h.outside).length, thread: this.threadView(snap),
     };
+  }
+
+  private loadThread(): void {
+    if (!this.model) return;
+    try { this.thread = buildThread(this.root, this.model.snapshot.map); } catch { this.thread = []; }
+  }
+
+  private threadView(snap: Snapshot): ThreadItemView[] {
+    const box = (id: string): { id: string; label: string } => ({ id, label: snap.map.boxes[id]?.name.value ?? id });
+    return this.thread.slice(-Controller.MAX_THREAD).reverse().map((it): ThreadItemView => {
+      if (it.kind === 'note') return { kind: 'note', key: it.key, at: it.at, session: it.session, text: it.text };
+      if (it.kind === 'turn') {
+        return { kind: 'turn', key: it.key, at: it.at, session: it.session, turn: it.turn, prompt: it.prompt, message: it.message,
+          files: it.files.length, boxes: it.boxes.map(box), ranShell: it.ranShell, runs: it.runs };
+      }
+      const c = it.card;
+      const run: RunSummary = {
+        id: c.id, at: c.at, command: c.command, prompt: c.prompt, note: c.note, turn: c.turn,
+        base: c.base, changedFiles: c.changed.length, boxes: c.boxes.map(box),
+        status: c.result.status, source: c.result.status === 'done' ? c.result.source : null,
+        metrics: it.metrics, ref: c.snapshot,
+      };
+      return { kind: 'run', key: it.key, at: it.at, session: it.session, run };
+    });
+  }
+
+  private settings(): unknown {
+    try { return JSON.parse(readFileSync(join(this.root, '.codemap', 'settings.json'), 'utf8')); } catch { return {}; }
+  }
+
+  /** Which paths are protected (settings.json `protected`), worked out once per state for every known path. */
+  private guard(snap: Snapshot, extra: string[]): { isProtected: (path: string) => boolean; boxes: Set<string> } {
+    const { rules } = parseProtectSettings(this.settings());
+    if (rules.length === 0) return { isProtected: () => false, boxes: new Set() };
+    const hits = new Set(protectedHits(snap.map, rules, [...Object.keys(snap.index.files), ...extra], snap.index).map((x) => x.path));
+    return { isProtected: (p) => hits.has(p), boxes: protectedBoxes(snap.map, rules) };
   }
 
   private outdated(snap: Snapshot): string[] {

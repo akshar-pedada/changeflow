@@ -30,6 +30,26 @@ test('git path gives the same list as the walk path', async () => {
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
 
+test('lists only a subfolder of a repo, relative to it (one project of a monorepo)', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'zo-mono-'));
+  try {
+    const proj = join(tmp, 'projects', 'model');
+    mkdirSync(join(proj, 'src'), { recursive: true });
+    mkdirSync(join(tmp, 'projects', 'other'), { recursive: true });
+    writeFileSync(join(proj, 'src', 'train.py'), 'x = 1\n');
+    writeFileSync(join(proj, 'build.js'), '');
+    writeFileSync(join(proj, '.gitignore'), 'build.js\n');
+    writeFileSync(join(proj, 'untracked.ts'), '');
+    writeFileSync(join(tmp, 'projects', 'other', 'o.py'), '');
+    writeFileSync(join(tmp, 'top.ts'), '');
+    execFileSync('git', ['init', '-q'], { cwd: tmp });
+    execFileSync('git', ['add', '-A'], { cwd: tmp });
+    execFileSync('git', ['add', '-f', 'projects/model/build.js'], { cwd: tmp });
+    // tracked files the folder's own .gitignore names stay out, as they do when the folder is walked
+    expect(await listSourceFiles(proj)).toEqual(['src/train.py', 'untracked.ts']);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
 test('skips files over MAX_FILE_BYTES and node_modules/.codemap', async () => {
   const tmp = mkdtempSync(join(tmpdir(), 'zo-big-'));
   try {

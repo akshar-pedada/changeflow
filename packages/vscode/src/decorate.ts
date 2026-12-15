@@ -26,7 +26,7 @@ function select(h: Highlights, turn: number | null): TurnRecord[] {
 interface Mapped { turn: number; change: TurnFileChange; }
 
 export function decorateView(
-  view: View, map: CodeMap, h: Highlights, opts: { turn: number | null; outdated: string[] },
+  view: View, map: CodeMap, h: Highlights, opts: { turn: number | null; outdated: string[]; isProtected?: (path: string) => boolean },
 ): ViewDecorations {
   const records = select(h, opts.turn);
   const byId = new Map<string, ViewNode>(view.nodes.map((n) => [n.id, n]));
@@ -125,6 +125,7 @@ export function decorateView(
     if (note === '') note = changes.length === 1 ? 'edited' : `edited ${changes.length} files`;
     if (changes.some((c) => c.parseError)) note += ' (syntax error)';
     d.note = note;
+    if (opts.isProtected && changes.some((c) => opts.isProtected!(c.path))) d.protectedChanged = true;
   }
 
   for (const id of outsideNodes) if (byId.has(id) || nodes[id]) get(id).outside = true;

@@ -320,7 +320,7 @@ var require_ignore = __commonJS({
         // Zero, one or several directories
         // should not use '*', or it will be replaced by the next replacer
         // Check if it is not the last `'/**'`
-        (_, index, str) => index + 6 < str.length ? str.slice(index + 6) === "\\/" ? "(?:\\/[^\\/]+)+" : "(?:\\/[^\\/]+)*" : `\\/${TRAILING_DOUBLESTAR}`,
+        (_, index, str2) => index + 6 < str2.length ? str2.slice(index + 6) === "\\/" ? "(?:\\/[^\\/]+)+" : "(?:\\/[^\\/]+)*" : `\\/${TRAILING_DOUBLESTAR}`,
         "*"
       ],
       // normal intermediate wildcards
@@ -599,16 +599,16 @@ var require_ignore = __commonJS({
         return this._make(MODE_CHECK_IGNORE, key);
       }
       _make(mode, key) {
-        const str = pinWildcards(
+        const str2 = pinWildcards(
           mode === MODE_IGNORE ? this.regexPrefix.replace(REGEX_REPLACE_TRAILING_WILDCARD, replaceTrailingWildcard).replace(REGEX_REPLACE_TRAILING_DOUBLESTAR, replaceTrailingDoublestar) : checkSourceOf(this.body, this.regexPrefix)
         );
-        const regex = this.ignoreCase ? new RegExp(str, "i") : new RegExp(str);
+        const regex = this.ignoreCase ? new RegExp(str2, "i") : new RegExp(str2);
         return define(this, key, regex);
       }
     };
-    var hasTrailingBackslash = (str) => {
+    var hasTrailingBackslash = (str2) => {
       let count = 0;
-      while (str[str.length - count - 1] === ESCAPE) {
+      while (str2[str2.length - count - 1] === ESCAPE) {
         count++;
       }
       return count % 2 === 1;
@@ -888,7 +888,7 @@ var require_ignore = __commonJS({
     var factory = (options) => new Ignore(options);
     var isPathValid = (path3) => checkPath(convertPath(path3), path3, RETURN_FALSE);
     var setupWindows = () => {
-      const makePosix = (str) => /^\\\\\?\\/.test(str) || /["<>|\u0000-\u001F]+/u.test(str) ? str : str.replace(/\\/g, "/");
+      const makePosix = (str2) => /^\\\\\?\\/.test(str2) || /["<>|\u0000-\u001F]+/u.test(str2) ? str2 : str2.replace(/\\/g, "/");
       checkPath.convert = makePosix;
       const REGEX_TEST_WINDOWS_PATH_ABSOLUTE = /^[a-z]:\//i;
       checkPath.isNotRelative = (path3) => REGEX_TEST_WINDOWS_PATH_ABSOLUTE.test(path3) || isNotRelative(path3);
@@ -2531,10 +2531,10 @@ var require_utils = __commonJS({
       REGEX_SPECIAL_CHARS_GLOBAL
     } = require_constants();
     exports2.isObject = (val) => val !== null && typeof val === "object" && !Array.isArray(val);
-    exports2.hasRegexChars = (str) => REGEX_SPECIAL_CHARS.test(str);
-    exports2.isRegexChar = (str) => str.length === 1 && exports2.hasRegexChars(str);
-    exports2.escapeRegex = (str) => str.replace(REGEX_SPECIAL_CHARS_GLOBAL, "\\$1");
-    exports2.toPosixSlashes = (str) => str.replace(REGEX_BACKSLASH, "/");
+    exports2.hasRegexChars = (str2) => REGEX_SPECIAL_CHARS.test(str2);
+    exports2.isRegexChar = (str2) => str2.length === 1 && exports2.hasRegexChars(str2);
+    exports2.escapeRegex = (str2) => str2.replace(REGEX_SPECIAL_CHARS_GLOBAL, "\\$1");
+    exports2.toPosixSlashes = (str2) => str2.replace(REGEX_BACKSLASH, "/");
     exports2.isWindows = () => {
       if (typeof navigator !== "undefined" && navigator.platform) {
         const platform = navigator.platform.toLowerCase();
@@ -2545,8 +2545,8 @@ var require_utils = __commonJS({
       }
       return false;
     };
-    exports2.removeBackslashes = (str) => {
-      return str.replace(REGEX_REMOVE_BACKSLASH, (match) => {
+    exports2.removeBackslashes = (str2) => {
+      return str2.replace(REGEX_REMOVE_BACKSLASH, (match) => {
         return match === "\\" ? "" : match;
       });
     };
@@ -2636,7 +2636,7 @@ var require_scan = __commonJS({
       const slashes = [];
       const tokens = [];
       const parts2 = [];
-      let str = input;
+      let str2 = input;
       let index = -1;
       let start2 = 0;
       let lastIndex = 0;
@@ -2655,10 +2655,10 @@ var require_scan = __commonJS({
       let code;
       let token = { value: "", depth: 0, isGlob: false };
       const eos = () => index >= length;
-      const peek = () => str.charCodeAt(index + 1);
+      const peek = () => str2.charCodeAt(index + 1);
       const advance = () => {
         prev = code;
-        return str.charCodeAt(++index);
+        return str2.charCodeAt(++index);
       };
       while (index < length) {
         code = advance();
@@ -2826,24 +2826,24 @@ var require_scan = __commonJS({
         isExtglob = false;
         isGlob = false;
       }
-      let base = str;
+      let base = str2;
       let prefix = "";
       let glob = "";
       if (start2 > 0) {
-        prefix = str.slice(0, start2);
-        str = str.slice(start2);
+        prefix = str2.slice(0, start2);
+        str2 = str2.slice(start2);
         lastIndex -= start2;
       }
       if (base && isGlob === true && lastIndex > 0) {
-        base = str.slice(0, lastIndex);
-        glob = str.slice(lastIndex);
+        base = str2.slice(0, lastIndex);
+        glob = str2.slice(lastIndex);
       } else if (isGlob === true) {
         base = "";
-        glob = str;
+        glob = str2;
       } else {
-        base = str;
+        base = str2;
       }
-      if (base && base !== "" && base !== "/" && base !== str) {
+      if (base && base !== "" && base !== "/" && base !== str2) {
         if (isPathSeparator(base.charCodeAt(base.length - 1))) {
           base = base.slice(0, -1);
         }
@@ -3644,8 +3644,8 @@ var require_parse = __commonJS({
         if (opts2.noglobstar === true) return star;
         return `(${capture}(?:(?!${START_ANCHOR}${opts2.dot ? DOTS_SLASH : DOT_LITERAL}).)*?)`;
       };
-      const create = (str) => {
-        switch (str) {
+      const create = (str2) => {
+        switch (str2) {
           case "*":
             return `${nodot}${ONE_CHAR}${star}`;
           case ".*":
@@ -3663,7 +3663,7 @@ var require_parse = __commonJS({
           case "**/.*":
             return `(?:${nodot}${globstar(opts)}${SLASH_LITERAL})?${DOT_LITERAL}${ONE_CHAR}${star}`;
           default: {
-            const match = /^(.*?)\.(\w+)$/.exec(str);
+            const match = /^(.*?)\.(\w+)$/.exec(str2);
             if (!match) return;
             const source2 = create(match[1]);
             if (!source2) return;
@@ -3691,12 +3691,12 @@ var require_picomatch = __commonJS({
     var utils = require_utils();
     var constants = require_constants();
     var isObject = (val) => val && typeof val === "object" && !Array.isArray(val);
-    var picomatch2 = (glob, options, returnState = false) => {
+    var picomatch3 = (glob, options, returnState = false) => {
       if (Array.isArray(glob)) {
-        const fns = glob.map((input) => picomatch2(input, options, returnState));
-        const arrayMatcher = (str) => {
+        const fns = glob.map((input) => picomatch3(input, options, returnState));
+        const arrayMatcher = (str2) => {
           for (const isMatch of fns) {
-            const state2 = isMatch(str);
+            const state2 = isMatch(str2);
             if (state2) return state2;
           }
           return false;
@@ -3709,16 +3709,16 @@ var require_picomatch = __commonJS({
       }
       const opts = options || {};
       const posix = opts.windows;
-      const regex = isState ? picomatch2.compileRe(glob, options) : picomatch2.makeRe(glob, options, false, true);
+      const regex = isState ? picomatch3.compileRe(glob, options) : picomatch3.makeRe(glob, options, false, true);
       const state = regex.state;
       delete regex.state;
       let isIgnored = () => false;
       if (opts.ignore) {
         const ignoreOpts = { ...options, ignore: null, onMatch: null, onResult: null };
-        isIgnored = picomatch2(opts.ignore, ignoreOpts, returnState);
+        isIgnored = picomatch3(opts.ignore, ignoreOpts, returnState);
       }
       const matcher = (input, returnObject = false) => {
-        const { isMatch, match, output } = picomatch2.test(input, regex, options, { glob, posix });
+        const { isMatch, match, output } = picomatch3.test(input, regex, options, { glob, posix });
         const result = { glob, state, regex, posix, input, output, match, isMatch };
         if (typeof opts.onResult === "function") {
           opts.onResult(result);
@@ -3744,7 +3744,7 @@ var require_picomatch = __commonJS({
       }
       return matcher;
     };
-    picomatch2.test = (input, regex, options, { glob, posix } = {}) => {
+    picomatch3.test = (input, regex, options, { glob, posix } = {}) => {
       if (typeof input !== "string") {
         throw new TypeError("Expected input to be a string");
       }
@@ -3761,24 +3761,24 @@ var require_picomatch = __commonJS({
       }
       if (match === false || opts.capture === true) {
         if (opts.matchBase === true || opts.basename === true) {
-          match = picomatch2.matchBase(input, regex, options, posix);
+          match = picomatch3.matchBase(input, regex, options, posix);
         } else {
           match = regex.exec(output);
         }
       }
       return { isMatch: Boolean(match), match, output };
     };
-    picomatch2.matchBase = (input, glob, options) => {
-      const regex = glob instanceof RegExp ? glob : picomatch2.makeRe(glob, options);
+    picomatch3.matchBase = (input, glob, options) => {
+      const regex = glob instanceof RegExp ? glob : picomatch3.makeRe(glob, options);
       return regex.test(utils.basename(input));
     };
-    picomatch2.isMatch = (str, patterns, options) => picomatch2(patterns, options)(str);
-    picomatch2.parse = (pattern, options) => {
-      if (Array.isArray(pattern)) return pattern.map((p) => picomatch2.parse(p, options));
+    picomatch3.isMatch = (str2, patterns, options) => picomatch3(patterns, options)(str2);
+    picomatch3.parse = (pattern, options) => {
+      if (Array.isArray(pattern)) return pattern.map((p) => picomatch3.parse(p, options));
       return parse3(pattern, { ...options, fastpaths: false });
     };
-    picomatch2.scan = (input, options) => scan(input, options);
-    picomatch2.compileRe = (state, options, returnOutput = false, returnState = false) => {
+    picomatch3.scan = (input, options) => scan(input, options);
+    picomatch3.compileRe = (state, options, returnOutput = false, returnState = false) => {
       if (returnOutput === true) {
         return state.output;
       }
@@ -3789,13 +3789,13 @@ var require_picomatch = __commonJS({
       if (state && state.negated === true) {
         source = `^(?!${source}).*$`;
       }
-      const regex = picomatch2.toRegex(source, options);
+      const regex = picomatch3.toRegex(source, options);
       if (returnState === true) {
         regex.state = state;
       }
       return regex;
     };
-    picomatch2.makeRe = (input, options = {}, returnOutput = false, returnState = false) => {
+    picomatch3.makeRe = (input, options = {}, returnOutput = false, returnState = false) => {
       if (!input || typeof input !== "string") {
         throw new TypeError("Expected a non-empty string");
       }
@@ -3806,9 +3806,9 @@ var require_picomatch = __commonJS({
       if (!parsed.output) {
         parsed = parse3(input, options);
       }
-      return picomatch2.compileRe(parsed, options, returnOutput, returnState);
+      return picomatch3.compileRe(parsed, options, returnOutput, returnState);
     };
-    picomatch2.toRegex = (source, options) => {
+    picomatch3.toRegex = (source, options) => {
       try {
         const opts = options || {};
         return new RegExp(source, opts.flags || (opts.nocase ? "i" : ""));
@@ -3817,8 +3817,8 @@ var require_picomatch = __commonJS({
         return /$^/;
       }
     };
-    picomatch2.constants = constants;
-    module2.exports = picomatch2;
+    picomatch3.constants = constants;
+    module2.exports = picomatch3;
   }
 });
 
@@ -3828,19 +3828,19 @@ var require_picomatch2 = __commonJS({
     "use strict";
     var pico = require_picomatch();
     var utils = require_utils();
-    function picomatch2(glob, options, returnState = false) {
+    function picomatch3(glob, options, returnState = false) {
       if (options && (options.windows === null || options.windows === void 0)) {
         options = { ...options, windows: utils.isWindows() };
       }
       return pico(glob, options, returnState);
     }
-    Object.assign(picomatch2, pico);
-    module2.exports = picomatch2;
+    Object.assign(picomatch3, pico);
+    module2.exports = picomatch3;
   }
 });
 
 // src/main.ts
-import { dirname as dirname2, join as join7 } from "node:path";
+import { dirname as dirname2, join as join9 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ../core/src/limits.ts
@@ -3905,13 +3905,20 @@ function sameDir(a, b) {
 async function gitList(root) {
   try {
     const top = (await execFileP("git", ["-C", root, "rev-parse", "--show-toplevel"])).stdout.trim();
-    if (!top || !sameDir(top, root)) return null;
+    if (!top) return null;
     const { stdout } = await execFileP(
       "git",
       ["-C", root, "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
       { maxBuffer: 256 * 1024 * 1024 }
     );
-    return stdout.split("\0").filter(Boolean).map(toPosix);
+    const listed = stdout.split("\0").filter(Boolean).map(toPosix);
+    if (sameDir(top, root)) return listed;
+    const ig = (0, import_ignore.default)();
+    try {
+      ig.add(await fs2.readFile(join(root, ".gitignore"), "utf8"));
+    } catch {
+    }
+    return listed.filter((p) => !ig.ignores(p));
   } catch {
     return null;
   }
@@ -3942,7 +3949,8 @@ async function walkList(root) {
   return out2;
 }
 async function listSourceFiles(root) {
-  const candidates = await gitList(root) ?? await walkList(root);
+  const listed = await gitList(root);
+  const candidates = listed && listed.length > 0 ? listed : await walkList(root);
   const kept = [];
   for (const rel of new Set(candidates)) if (await accept(root, rel)) kept.push(rel);
   return kept.sort();
@@ -4386,14 +4394,14 @@ import { promises as fs4 } from "node:fs";
 import path from "node:path";
 
 // ../../node_modules/jsonc-parser/lib/esm/impl/scanner.js
-function createScanner(text, ignoreTrivia = false) {
-  const len = text.length;
+function createScanner(text2, ignoreTrivia = false) {
+  const len = text2.length;
   let pos = 0, value = "", tokenOffset = 0, token = 16, lineNumber = 0, lineStartOffset = 0, tokenLineStartOffset = 0, prevTokenLineStartOffset = 0, scanError = 0;
   function scanHexDigits(count, exact) {
     let digits = 0;
     let value2 = 0;
     while (digits < count || !exact) {
-      let ch = text.charCodeAt(pos);
+      let ch = text2.charCodeAt(pos);
       if (ch >= 48 && ch <= 57) {
         value2 = value2 * 16 + ch - 48;
       } else if (ch >= 65 && ch <= 70) {
@@ -4420,35 +4428,35 @@ function createScanner(text, ignoreTrivia = false) {
   }
   function scanNumber() {
     let start2 = pos;
-    if (text.charCodeAt(pos) === 48) {
+    if (text2.charCodeAt(pos) === 48) {
       pos++;
     } else {
       pos++;
-      while (pos < text.length && isDigit(text.charCodeAt(pos))) {
+      while (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
         pos++;
       }
     }
-    if (pos < text.length && text.charCodeAt(pos) === 46) {
+    if (pos < text2.length && text2.charCodeAt(pos) === 46) {
       pos++;
-      if (pos < text.length && isDigit(text.charCodeAt(pos))) {
+      if (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
         pos++;
-        while (pos < text.length && isDigit(text.charCodeAt(pos))) {
+        while (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
           pos++;
         }
       } else {
         scanError = 3;
-        return text.substring(start2, pos);
+        return text2.substring(start2, pos);
       }
     }
     let end = pos;
-    if (pos < text.length && (text.charCodeAt(pos) === 69 || text.charCodeAt(pos) === 101)) {
+    if (pos < text2.length && (text2.charCodeAt(pos) === 69 || text2.charCodeAt(pos) === 101)) {
       pos++;
-      if (pos < text.length && text.charCodeAt(pos) === 43 || text.charCodeAt(pos) === 45) {
+      if (pos < text2.length && text2.charCodeAt(pos) === 43 || text2.charCodeAt(pos) === 45) {
         pos++;
       }
-      if (pos < text.length && isDigit(text.charCodeAt(pos))) {
+      if (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
         pos++;
-        while (pos < text.length && isDigit(text.charCodeAt(pos))) {
+        while (pos < text2.length && isDigit(text2.charCodeAt(pos))) {
           pos++;
         }
         end = pos;
@@ -4456,30 +4464,30 @@ function createScanner(text, ignoreTrivia = false) {
         scanError = 3;
       }
     }
-    return text.substring(start2, end);
+    return text2.substring(start2, end);
   }
   function scanString() {
     let result = "", start2 = pos;
     while (true) {
       if (pos >= len) {
-        result += text.substring(start2, pos);
+        result += text2.substring(start2, pos);
         scanError = 2;
         break;
       }
-      const ch = text.charCodeAt(pos);
+      const ch = text2.charCodeAt(pos);
       if (ch === 34) {
-        result += text.substring(start2, pos);
+        result += text2.substring(start2, pos);
         pos++;
         break;
       }
       if (ch === 92) {
-        result += text.substring(start2, pos);
+        result += text2.substring(start2, pos);
         pos++;
         if (pos >= len) {
           scanError = 2;
           break;
         }
-        const ch2 = text.charCodeAt(pos++);
+        const ch2 = text2.charCodeAt(pos++);
         switch (ch2) {
           case 34:
             result += '"';
@@ -4521,7 +4529,7 @@ function createScanner(text, ignoreTrivia = false) {
       }
       if (ch >= 0 && ch <= 31) {
         if (isLineBreak(ch)) {
-          result += text.substring(start2, pos);
+          result += text2.substring(start2, pos);
           scanError = 2;
           break;
         } else {
@@ -4542,19 +4550,19 @@ function createScanner(text, ignoreTrivia = false) {
       tokenOffset = len;
       return token = 17;
     }
-    let code = text.charCodeAt(pos);
+    let code = text2.charCodeAt(pos);
     if (isWhiteSpace(code)) {
       do {
         pos++;
         value += String.fromCharCode(code);
-        code = text.charCodeAt(pos);
+        code = text2.charCodeAt(pos);
       } while (isWhiteSpace(code));
       return token = 15;
     }
     if (isLineBreak(code)) {
       pos++;
       value += String.fromCharCode(code);
-      if (code === 13 && text.charCodeAt(pos) === 10) {
+      if (code === 13 && text2.charCodeAt(pos) === 10) {
         pos++;
         value += "\n";
       }
@@ -4590,31 +4598,31 @@ function createScanner(text, ignoreTrivia = false) {
       // comments
       case 47:
         const start2 = pos - 1;
-        if (text.charCodeAt(pos + 1) === 47) {
+        if (text2.charCodeAt(pos + 1) === 47) {
           pos += 2;
           while (pos < len) {
-            if (isLineBreak(text.charCodeAt(pos))) {
+            if (isLineBreak(text2.charCodeAt(pos))) {
               break;
             }
             pos++;
           }
-          value = text.substring(start2, pos);
+          value = text2.substring(start2, pos);
           return token = 12;
         }
-        if (text.charCodeAt(pos + 1) === 42) {
+        if (text2.charCodeAt(pos + 1) === 42) {
           pos += 2;
           const safeLength = len - 1;
           let commentClosed = false;
           while (pos < safeLength) {
-            const ch = text.charCodeAt(pos);
-            if (ch === 42 && text.charCodeAt(pos + 1) === 47) {
+            const ch = text2.charCodeAt(pos);
+            if (ch === 42 && text2.charCodeAt(pos + 1) === 47) {
               pos += 2;
               commentClosed = true;
               break;
             }
             pos++;
             if (isLineBreak(ch)) {
-              if (ch === 13 && text.charCodeAt(pos) === 10) {
+              if (ch === 13 && text2.charCodeAt(pos) === 10) {
                 pos++;
               }
               lineNumber++;
@@ -4625,7 +4633,7 @@ function createScanner(text, ignoreTrivia = false) {
             pos++;
             scanError = 1;
           }
-          value = text.substring(start2, pos);
+          value = text2.substring(start2, pos);
           return token = 13;
         }
         value += String.fromCharCode(code);
@@ -4635,7 +4643,7 @@ function createScanner(text, ignoreTrivia = false) {
       case 45:
         value += String.fromCharCode(code);
         pos++;
-        if (pos === len || !isDigit(text.charCodeAt(pos))) {
+        if (pos === len || !isDigit(text2.charCodeAt(pos))) {
           return token = 16;
         }
       // found a minus, followed by a number so
@@ -4657,10 +4665,10 @@ function createScanner(text, ignoreTrivia = false) {
       default:
         while (pos < len && isUnknownContentCharacter(code)) {
           pos++;
-          code = text.charCodeAt(pos);
+          code = text2.charCodeAt(pos);
         }
         if (tokenOffset !== pos) {
-          value = text.substring(tokenOffset, pos);
+          value = text2.substring(tokenOffset, pos);
           switch (value) {
             case "true":
               return token = 8;
@@ -4843,7 +4851,7 @@ var ParseOptions;
     allowTrailingComma: false
   };
 })(ParseOptions || (ParseOptions = {}));
-function parse(text, errors = [], options = ParseOptions.DEFAULT) {
+function parse(text2, errors = [], options = ParseOptions.DEFAULT) {
   let currentProperty = null;
   let currentParent = [];
   const previousParents = [];
@@ -4883,11 +4891,11 @@ function parse(text, errors = [], options = ParseOptions.DEFAULT) {
       errors.push({ error, offset, length });
     }
   };
-  visit(text, visitor, options);
+  visit(text2, visitor, options);
   return currentParent[0];
 }
-function visit(text, visitor, options = ParseOptions.DEFAULT) {
-  const _scanner = createScanner(text, false);
+function visit(text2, visitor, options = ParseOptions.DEFAULT) {
+  const _scanner = createScanner(text2, false);
   const _jsonPath = [];
   let suppressedCallbacks = 0;
   function toNoArgVisit(visitFunction) {
@@ -5250,8 +5258,8 @@ var CONFIG_NAMES = ["tsconfig.json", "jsconfig.json"];
 var abs = (root, rel) => path.join(root, ...rel.split("/"));
 async function readJson(root, rel) {
   try {
-    const text = await fs4.readFile(abs(root, rel), "utf8");
-    const v = parse2(text, [], { allowTrailingComma: true });
+    const text2 = await fs4.readFile(abs(root, rel), "utf8");
+    const v = parse2(text2, [], { allowTrailingComma: true });
     return v && typeof v === "object" ? v : void 0;
   } catch {
     return void 0;
@@ -5472,7 +5480,7 @@ function safe(fn, dflt) {
   }
 }
 var isImportedName = (f, name2) => (f.imports ?? []).some((imp) => imp.names.some((n) => (n.includes(":") ? n.split(":")[1] : n) === name2));
-function routeTable(allFiles, resolve4) {
+function routeTable(allFiles, resolve5) {
   const files = allFiles.filter((f) => !f.isTest);
   const decls = /* @__PURE__ */ new Map();
   const declsByFile = /* @__PURE__ */ new Map();
@@ -5482,7 +5490,7 @@ function routeTable(allFiles, resolve4) {
       (declsByFile.get(f.path) ?? declsByFile.set(f.path, []).get(f.path)).push(r2);
     }
   }
-  const resolveImp = (from, imp) => safe(() => resolve4(from, imp), []);
+  const resolveImp = (from, imp) => safe(() => resolve5(from, imp), []);
   const bind = (f, target) => {
     const segs = target.split(".");
     if (segs.some((s) => !s)) return void 0;
@@ -5573,9 +5581,9 @@ function segMatch(call, route) {
   if (a.length !== b.length) return false;
   return a.every((s, i2) => s === b[i2] || s === ":param" || b[i2].startsWith("{") && b[i2].endsWith("}"));
 }
-function matchCalls(allFiles, resolve4) {
+function matchCalls(allFiles, resolve5) {
   const files = allFiles.filter((f) => !f.isTest);
-  const table = safe(() => routeTable(files, resolve4), []);
+  const table = safe(() => routeTable(files, resolve5), []);
   const find = (method, path3) => table.filter((r2) => (method === "ANY" || r2.method === method) && segMatch(path3, r2.path));
   const edges = [];
   const seen = /* @__PURE__ */ new Set();
@@ -5632,12 +5640,12 @@ async function computeEdges(root, files) {
   const set = new Set(paths);
   const tsR = await createTsResolver(root, set);
   const pyR = createPyResolver(root, set);
-  const resolve4 = (from, imp) => files[from]?.lang === "py" ? pyR(from, imp) : tsR(from, imp);
+  const resolve5 = (from, imp) => files[from]?.lang === "py" ? pyR(from, imp) : tsR(from, imp);
   const seen = /* @__PURE__ */ new Set();
   const edges = [];
   for (const p of paths) {
     for (const imp of files[p].imports) {
-      for (const r2 of resolve4(p, imp)) {
+      for (const r2 of resolve5(p, imp)) {
         if (r2.path === p || !set.has(r2.path)) continue;
         const key = `${p}\0${r2.path}`;
         if (seen.has(key)) continue;
@@ -5646,7 +5654,7 @@ async function computeEdges(root, files) {
       }
     }
   }
-  for (const e of matchCalls(Object.values(files), resolve4)) {
+  for (const e of matchCalls(Object.values(files), resolve5)) {
     if (e.from !== e.to) edges.push(e);
   }
   return edges.sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.kind, b.kind) || cmp(a.detail, b.detail));
@@ -6368,8 +6376,8 @@ function validateProposal(map, index) {
     for (const f of b.files) {
       const m = patternMatcher(f.pattern);
       if (sourcePaths.some((p) => p === f.pattern || m(p))) continue;
-      const text = `box "${b.id}" has the file pattern "${f.pattern}" that matches no source file`;
-      issues.push(f.setBy === "user" ? warn(text, b.id) : err2(`${text}: fix or remove it`, b.id));
+      const text2 = `box "${b.id}" has the file pattern "${f.pattern}" that matches no source file`;
+      issues.push(f.setBy === "user" ? warn(text2, b.id) : err2(`${text2}: fix or remove it`, b.id));
     }
   }
   const assignment = assignFiles(map, index);
@@ -6444,23 +6452,512 @@ function mergeFingerprints(previous, fresh, before, after) {
   return out2;
 }
 
+// ../core/src/protect.ts
+var MODES = ["ask", "block", "warn"];
+var MAX_REASON_CHARS = 160;
+var text = (x) => typeof x === "string" && x.trim() !== "" ? x.trim() : null;
+function parseProtectSettings(settings) {
+  const s = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
+  const rules = [];
+  for (const raw of Array.isArray(s.protected) ? s.protected : []) {
+    const str2 = text(raw);
+    if (str2 !== null) {
+      rules.push({ path: toPosix(str2).replace(/^(\.\/)+/, ""), reason: "" });
+      continue;
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const o = raw;
+    const reason = (text(o.reason) ?? "").slice(0, MAX_REASON_CHARS);
+    const path3 = text(o.path);
+    const box = text(o.box);
+    if (path3 !== null) rules.push({ path: toPosix(path3).replace(/^(\.\/)+/, ""), reason });
+    else if (box !== null) rules.push({ box, reason });
+  }
+  const mode = MODES.includes(s.onProtectedEdit) ? s.onProtectedEdit : "ask";
+  return { rules, mode };
+}
+function describeRule(rule) {
+  const what = rule.path !== void 0 ? rule.path : `box ${rule.box}`;
+  return rule.reason ? `${what} (${rule.reason})` : what;
+}
+function boxChains(map, paths, index) {
+  let idx = index;
+  if (!idx) {
+    const files = {};
+    for (const p of paths) {
+      files[p] = {
+        path: p,
+        lang: detectLang(p) ?? "ts",
+        isTest: isTestFile(p),
+        parseError: false,
+        symbols: [],
+        imports: [],
+        routes: [],
+        routers: [],
+        includes: [],
+        httpCalls: [],
+        contentHash: ""
+      };
+    }
+    idx = { root: "", files, edges: [] };
+  }
+  const a = assignFiles(map, idx);
+  const out2 = {};
+  for (const p of paths) {
+    const owner = a.byFile[p];
+    if (owner !== void 0) {
+      out2[p] = ancestorsOf(map, owner);
+      continue;
+    }
+    const area = Object.keys(a.unsorted).find((k) => a.unsorted[k].includes(p));
+    out2[p] = area !== void 0 ? ancestorsOf(map, area) : [];
+  }
+  return out2;
+}
+function protectedHits(map, rules, paths, index) {
+  if (rules.length === 0 || paths.length === 0) return [];
+  const norm = [...new Set(paths.map((p) => toPosix(p).replace(/^(\.\/)+/, "")))];
+  const pathRules = rules.filter((r2) => r2.path !== void 0).map((r2) => {
+    const pattern = r2.path.replace(/\/+$/, "");
+    const glob = patternMatcher(pattern);
+    return { rule: r2, test: (p) => p === pattern || p.startsWith(pattern + "/") || glob(p) };
+  });
+  const boxRules = rules.filter((r2) => r2.box !== void 0);
+  const chains = boxRules.length > 0 ? boxChains(map, norm, index) : {};
+  const hits = [];
+  for (const p of norm) {
+    const byPath = pathRules.find((r2) => r2.test(p))?.rule;
+    const byBox = byPath ?? boxRules.find((r2) => (chains[p] ?? []).includes(r2.box));
+    if (byBox) hits.push({ path: p, rule: byBox });
+  }
+  return hits.sort((x, y) => x.path < y.path ? -1 : x.path > y.path ? 1 : 0);
+}
+
+// ../core/src/experiments.ts
+var import_picomatch2 = __toESM(require_picomatch2(), 1);
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync as existsSync2, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join as join5, relative, resolve as resolve2 } from "node:path";
+var JOURNAL_DIR = ".codemap/.local/journal";
+var RUNS_DIR = `${JOURNAL_DIR}/runs`;
+var SNAPSHOT_REF_PREFIX = "refs/changeflow/runs/";
+var MAX_METRICS = 40;
+var MAX_NOTE_CHARS = 500;
+var MAX_COMMAND_CHARS = 2e3;
+var MAX_WALK_ENTRIES = 5e4;
+var DEFAULT_RESULTS = ["**/metrics.json", "**/results.json", "**/eval_results.json", "**/metrics.jsonl"];
+var isObj2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+var strings = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim() !== "").map((x) => x.trim()) : [];
+function parseExperimentSettings(settings) {
+  const e = isObj2(settings) && isObj2(settings.experiments) ? settings.experiments : {};
+  const commands = strings(e.commands);
+  const results = strings(e.results).map((p) => toPosix(p).replace(/^(\.\/)+/, ""));
+  return {
+    enabled: e.enabled !== false,
+    commands: Array.isArray(e.commands) ? commands : null,
+    results: Array.isArray(e.results) ? results : DEFAULT_RESULTS
+  };
+}
+var runsDir = (root) => join5(root, ...RUNS_DIR.split("/"));
+var ID_RE3 = /^\d{8}-\d{6}-[0-9a-f]{4}$/;
+function newId(now) {
+  const iso = now.toISOString();
+  return `${iso.slice(0, 10).replace(/-/g, "")}-${iso.slice(11, 19).replace(/:/g, "")}-${randomBytes(2).toString("hex")}`;
+}
+function parseCard(raw) {
+  if (!isObj2(raw) || raw.v !== 1 || typeof raw.id !== "string" || !ID_RE3.test(raw.id) || typeof raw.at !== "string" || typeof raw.command !== "string" || !isObj2(raw.result)) return null;
+  const r2 = raw.result;
+  let result;
+  if (r2.status === "done" && isObj2(r2.metrics) && typeof r2.at === "string" && typeof r2.source === "string") {
+    const metrics = {};
+    for (const [k, v] of Object.entries(r2.metrics)) if (typeof v === "number" && Number.isFinite(v)) metrics[k] = v;
+    result = { status: "done", at: r2.at, source: r2.source, sourceMtime: typeof r2.sourceMtime === "number" ? r2.sourceMtime : 0, metrics };
+  } else if (r2.status === "failed" && typeof r2.at === "string") result = { status: "failed", at: r2.at };
+  else result = { status: "pending" };
+  return {
+    v: 1,
+    id: raw.id,
+    at: raw.at,
+    session: typeof raw.session === "string" ? raw.session : "",
+    turn: typeof raw.turn === "number" ? raw.turn : 0,
+    prompt: typeof raw.prompt === "string" ? raw.prompt : "",
+    command: raw.command,
+    cwd: typeof raw.cwd === "string" ? raw.cwd : "",
+    snapshot: typeof raw.snapshot === "string" ? raw.snapshot : null,
+    commit: typeof raw.commit === "string" ? raw.commit : null,
+    base: typeof raw.base === "string" ? raw.base : null,
+    changed: strings(raw.changed),
+    boxes: strings(raw.boxes),
+    note: typeof raw.note === "string" ? raw.note : "",
+    result
+  };
+}
+function loadRuns(root) {
+  let names = [];
+  try {
+    names = readdirSync(runsDir(root)).filter((n) => n.endsWith(".json"));
+  } catch {
+    return [];
+  }
+  const out2 = [];
+  for (const n of names) {
+    try {
+      const c = parseCard(JSON.parse(readFileSync(join5(runsDir(root), n), "utf8")));
+      if (c && `${c.id}.json` === n) out2.push(c);
+    } catch {
+    }
+  }
+  return out2.sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1);
+}
+function ensureLocalIgnored(root) {
+  const file = join5(root, ".codemap", ".gitignore");
+  try {
+    if (!existsSync2(file)) {
+      mkdirSync(join5(root, ".codemap"), { recursive: true });
+      writeFileSync(file, ".local/\n", "utf8");
+    }
+  } catch {
+  }
+}
+function saveRun(root, card) {
+  if (!ID_RE3.test(card.id)) throw new Error(`Invalid run id: ${JSON.stringify(card.id)}`);
+  ensureLocalIgnored(root);
+  mkdirSync(runsDir(root), { recursive: true });
+  const file = join5(runsDir(root), `${card.id}.json`);
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(card, null, 2) + "\n", "utf8");
+  renameSync(tmp, file);
+}
+function findRun(cards, ref) {
+  if (ref === "last") return cards[cards.length - 1] ?? null;
+  const exact = cards.find((c) => c.id === ref);
+  if (exact) return exact;
+  const pre = cards.filter((c) => c.id.startsWith(ref));
+  return pre.length === 1 ? pre[0] : null;
+}
+var EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+function git(root, args2, opts = {}) {
+  const r2 = spawnSync("git", args2, {
+    cwd: root,
+    encoding: "utf8",
+    input: opts.input,
+    env: opts.env ?? process.env,
+    maxBuffer: 256 * 1024 * 1024,
+    timeout: 2e4,
+    windowsHide: true
+  });
+  return r2.status === 0 ? r2.stdout : null;
+}
+function snapshotCode(root, id) {
+  if (git(root, ["rev-parse", "--show-toplevel"]) === null) return null;
+  const head = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
+  const index = join5(tmpdir(), `changeflow-index-${process.pid}-${randomBytes(4).toString("hex")}`);
+  const env = {
+    ...process.env,
+    GIT_INDEX_FILE: index,
+    GIT_AUTHOR_NAME: "Changeflow",
+    GIT_AUTHOR_EMAIL: "changeflow@localhost",
+    GIT_COMMITTER_NAME: "Changeflow",
+    GIT_COMMITTER_EMAIL: "changeflow@localhost"
+  };
+  try {
+    if (git(root, head ? ["read-tree", head] : ["read-tree", "--empty"], { env }) === null) return null;
+    if (git(root, ["add", "-u", "--", "."], { env }) === null) return null;
+    const others = (git(root, ["ls-files", "--others", "--exclude-standard", "-z", "--", "."]) ?? "").split("\0").filter(Boolean);
+    const small = others.filter((p) => {
+      try {
+        return statSync(join5(root, p)).size <= MAX_FILE_BYTES;
+      } catch {
+        return false;
+      }
+    });
+    if (small.length > 0 && git(root, ["add", "--pathspec-from-file=-", "--pathspec-file-nul", "--"], { env, input: small.join("\0") }) === null) return null;
+    const tree = git(root, ["write-tree"], { env })?.trim();
+    if (!tree) return null;
+    const commit = git(root, ["commit-tree", tree, ...head ? ["-p", head] : [], "-m", `changeflow run ${id}`], { env })?.trim();
+    if (!commit) return null;
+    const ref = `${SNAPSHOT_REF_PREFIX}${id}`;
+    if (git(root, ["update-ref", ref, commit]) === null) return null;
+    return { ref, commit };
+  } finally {
+    rmSync(index, { force: true });
+  }
+}
+function changedBetween(root, from, to) {
+  const out2 = git(root, ["diff", "--relative", "--name-only", "--no-renames", "-z", from, to]);
+  return out2 === null ? null : out2.split("\0").filter(Boolean).map(toPosix).sort();
+}
+function recordRun(root, map, o) {
+  const now = o.now ?? /* @__PURE__ */ new Date();
+  const id = newId(now);
+  const snap = snapshotCode(root, id);
+  const previous = [...loadRuns(root)].reverse().find((c) => c.commit !== null && git(root, ["cat-file", "-e", `${c.commit}^{commit}`]) !== null) ?? null;
+  let changed = [];
+  if (snap) {
+    const head = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
+    const from = previous?.commit ?? (head ? `${head}` : EMPTY_TREE);
+    changed = (changedBetween(root, from, snap.commit) ?? []).filter((p) => !p.startsWith(".codemap/"));
+  }
+  const chains = boxChains(map, changed);
+  const boxes = [...new Set(changed.map((p) => chains[p]?.[0]).filter((x) => x !== void 0))].sort();
+  const cwd = o.cwd ? toPosix(relative(root, resolve2(root, o.cwd))) : "";
+  const card = {
+    v: 1,
+    id,
+    at: now.toISOString(),
+    session: o.session ?? "",
+    turn: o.turn ?? 0,
+    prompt: (o.prompt ?? "").slice(0, 2e3),
+    command: o.command.trim().slice(0, MAX_COMMAND_CHARS),
+    cwd: cwd.startsWith("..") ? "" : cwd,
+    snapshot: snap?.ref ?? null,
+    commit: snap?.commit ?? null,
+    base: snap ? previous?.id ?? null : null,
+    changed,
+    boxes,
+    note: (o.note ?? "").slice(0, MAX_NOTE_CHARS),
+    result: { status: "pending" }
+  };
+  saveRun(root, card);
+  return card;
+}
+function readMetrics(text2, path3) {
+  let obj = null;
+  if (path3.toLowerCase().endsWith(".jsonl")) {
+    const lines = text2.split(/\r?\n/).filter((l) => l.trim() !== "");
+    for (let i2 = lines.length - 1; i2 >= 0 && obj === null; i2--) {
+      try {
+        obj = JSON.parse(lines[i2]);
+      } catch {
+      }
+    }
+  } else {
+    try {
+      obj = JSON.parse(text2);
+    } catch {
+      return null;
+    }
+  }
+  if (!isObj2(obj)) return null;
+  const out2 = {};
+  const walk3 = (o, prefix, depth) => {
+    for (const [k, v] of Object.entries(o)) {
+      if (Object.keys(out2).length >= MAX_METRICS) return;
+      const key = prefix ? `${prefix}.${k}` : k;
+      if (typeof v === "number" && Number.isFinite(v)) out2[key] = v;
+      else if (isObj2(v) && depth < 3) walk3(v, key, depth + 1);
+    }
+  };
+  walk3(obj, "", 0);
+  return Object.keys(out2).length > 0 ? out2 : null;
+}
+function findResultFiles(root, globs) {
+  const found = /* @__PURE__ */ new Map();
+  let budget = MAX_WALK_ENTRIES;
+  for (const glob of globs) {
+    const match = (0, import_picomatch2.default)(glob, { dot: true, posixSlashes: true });
+    const base = toPosix(import_picomatch2.default.scan(glob).base ?? "");
+    const walk3 = (rel) => {
+      let entries;
+      try {
+        entries = readdirSync(join5(root, rel), { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const e of entries) {
+        if (--budget <= 0) return;
+        if (e.name === ".git" || e.name === ".codemap" || e.name === "node_modules") continue;
+        const r2 = rel ? `${rel}/${e.name}` : e.name;
+        if (e.isDirectory()) walk3(r2);
+        else if (e.isFile() && match(r2) && !found.has(r2)) {
+          try {
+            found.set(r2, statSync(join5(root, r2)).mtimeMs);
+          } catch {
+          }
+        }
+      }
+    };
+    walk3(base);
+  }
+  return [...found].map(([path3, mtime]) => ({ path: path3, mtime })).sort((a, b) => a.mtime - b.mtime || (a.path < b.path ? -1 : 1));
+}
+var folderOf = (p) => p.slice(0, Math.max(0, p.lastIndexOf("/")));
+function syncRunResults(root, s) {
+  const cards = loadRuns(root);
+  const pending = cards.filter((c) => c.result.status === "pending");
+  if (pending.length === 0 || s.results.length === 0) return [];
+  const claimed = new Set(cards.flatMap((c) => c.result.status === "done" ? [`${c.result.source}\0${c.result.sourceMtime}`] : []));
+  const updated = [];
+  for (const f of findResultFiles(root, s.results)) {
+    if (claimed.has(`${f.path}\0${f.mtime}`)) continue;
+    const waiting = pending.filter((c) => c.result.status === "pending" && Date.parse(c.at) <= f.mtime);
+    if (waiting.length === 0) continue;
+    const dir = folderOf(f.path);
+    const named = dir ? waiting.filter((c) => c.command.includes(dir) || c.cwd && c.command.includes(relative(c.cwd, dir).replace(/\\/g, "/"))) : [];
+    const card = (named.length > 0 ? named : waiting)[0];
+    let metrics = null;
+    try {
+      metrics = readMetrics(readFileSync(join5(root, f.path), "utf8"), f.path);
+    } catch {
+      metrics = null;
+    }
+    if (!metrics) continue;
+    card.result = { status: "done", at: new Date(f.mtime).toISOString(), source: f.path, sourceMtime: f.mtime, metrics };
+    claimed.add(`${f.path}\0${f.mtime}`);
+    saveRun(root, card);
+    updated.push(card.id);
+  }
+  return updated;
+}
+function runMetrics(cards, id) {
+  const i2 = cards.findIndex((c) => c.id === id);
+  const card = cards[i2];
+  if (!card || card.result.status !== "done") return [];
+  return Object.entries(card.result.metrics).map(([name2, value]) => {
+    for (let j = i2 - 1; j >= 0; j--) {
+      const r2 = cards[j].result;
+      if (r2.status === "done" && name2 in r2.metrics) return { name: name2, value, delta: value - r2.metrics[name2] };
+    }
+    return { name: name2, value, delta: null };
+  });
+}
+
+// ../core/src/thread.ts
+import { appendFileSync, mkdirSync as mkdirSync2, readFileSync as readFileSync2 } from "node:fs";
+import { join as join6 } from "node:path";
+var THREAD_FILE = `${JOURNAL_DIR}/thread.jsonl`;
+var MAX_THREAD_NOTE_CHARS = 500;
+var isObj3 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+var str = (v) => typeof v === "string" ? v : "";
+function parseEntry(raw) {
+  if (!isObj3(raw) || raw.v !== 1 || typeof raw.at !== "string") return null;
+  if (raw.type === "turn" && typeof raw.turn === "number" && typeof raw.session === "string") {
+    return {
+      v: 1,
+      type: "turn",
+      session: raw.session,
+      turn: raw.turn,
+      at: raw.at,
+      endedAt: str(raw.endedAt) || raw.at,
+      prompt: str(raw.prompt),
+      message: str(raw.message),
+      files: Array.isArray(raw.files) ? raw.files.filter((x) => typeof x === "string") : [],
+      ranShell: raw.ranShell === true
+    };
+  }
+  if (raw.type === "note" && typeof raw.text === "string" && raw.text.trim() !== "") {
+    return { v: 1, type: "note", at: raw.at, session: str(raw.session), text: raw.text };
+  }
+  return null;
+}
+function loadThread(root) {
+  let text2 = "";
+  try {
+    text2 = readFileSync2(join6(root, ...THREAD_FILE.split("/")), "utf8");
+  } catch {
+    return [];
+  }
+  const out2 = [];
+  const turns = /* @__PURE__ */ new Map();
+  for (const line of text2.split(/\r?\n/)) {
+    if (line.trim() === "") continue;
+    let e = null;
+    try {
+      e = parseEntry(JSON.parse(line));
+    } catch {
+      e = null;
+    }
+    if (!e) continue;
+    if (e.type === "turn") {
+      const k = `${e.session}\0${e.turn}`;
+      const i2 = turns.get(k);
+      if (i2 !== void 0) {
+        const prev = out2[i2];
+        out2[i2] = {
+          ...e,
+          at: prev.at,
+          prompt: e.prompt || prev.prompt,
+          files: [.../* @__PURE__ */ new Set([...prev.files, ...e.files])].sort(),
+          ranShell: prev.ranShell || e.ranShell
+        };
+        continue;
+      }
+      turns.set(k, out2.length);
+    }
+    out2.push(e);
+  }
+  return out2;
+}
+function appendThread(root, entry) {
+  ensureLocalIgnored(root);
+  mkdirSync2(join6(root, ...JOURNAL_DIR.split("/")), { recursive: true });
+  appendFileSync(join6(root, ...THREAD_FILE.split("/")), JSON.stringify(entry) + "\n", "utf8");
+}
+var NOTE_JOINS_SESSION_MS = 12 * 60 * 60 * 1e3;
+function addNote(root, text2, session = "", now = /* @__PURE__ */ new Date()) {
+  const t = text2.trim().replace(/\s+/g, " ").slice(0, MAX_THREAD_NOTE_CHARS);
+  if (t === "") throw new Error("A note needs some text");
+  let s = session;
+  if (s === "") {
+    const last = loadThread(root).filter((e) => e.type === "turn").sort((a, b) => a.endedAt < b.endedAt ? -1 : 1).pop();
+    const age = last ? now.getTime() - Date.parse(last.endedAt) : Infinity;
+    if (last && age >= 0 && age <= NOTE_JOINS_SESSION_MS) s = last.session;
+  }
+  const entry = { v: 1, type: "note", at: now.toISOString(), session: s, text: t };
+  appendThread(root, entry);
+  return entry;
+}
+var byTime = (a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+function buildThread(root, map) {
+  const entries = loadThread(root);
+  const cards = loadRuns(root);
+  const files = [...new Set(entries.flatMap((e) => e.type === "turn" ? e.files : []))];
+  const chains = boxChains(map, files);
+  const items = [];
+  for (const e of entries) {
+    if (e.type === "note") {
+      items.push({ kind: "note", key: `note:${e.at}:${items.length}`, at: e.at, session: e.session, text: e.text });
+      continue;
+    }
+    const boxes = [...new Set(e.files.map((p) => chains[p]?.[0]).filter((x) => x !== void 0))].sort();
+    const runs = cards.filter((c) => c.session !== "" && c.session === e.session && c.turn === e.turn).map((c) => c.id);
+    items.push({
+      kind: "turn",
+      key: `turn:${e.session}:${e.turn}`,
+      at: e.at,
+      session: e.session,
+      turn: e.turn,
+      prompt: e.prompt,
+      message: e.message,
+      files: e.files,
+      boxes,
+      ranShell: e.ranShell,
+      runs
+    });
+  }
+  for (const c of cards) items.push({ kind: "run", key: `run:${c.id}`, at: c.at, session: c.session, card: c, metrics: runMetrics(cards, c.id) });
+  return items.sort(byTime);
+}
+
 // src/cli.ts
-import { existsSync as existsSync3, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { isAbsolute, join as join6, relative, resolve as resolve3 } from "node:path";
+import { existsSync as existsSync4, mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync3, rmSync as rmSync2, statSync as statSync3, writeFileSync as writeFileSync2 } from "node:fs";
+import { isAbsolute, join as join8, relative as relative2, resolve as resolve4 } from "node:path";
 
 // src/root.ts
 import { execFileSync } from "node:child_process";
-import { existsSync as existsSync2, statSync } from "node:fs";
-import { dirname, join as join5, resolve as resolve2 } from "node:path";
+import { existsSync as existsSync3, statSync as statSync2 } from "node:fs";
+import { dirname, join as join7, resolve as resolve3 } from "node:path";
 var hasMap = (dir) => {
   try {
-    return statSync(join5(dir, ".codemap")).isDirectory();
+    return statSync2(join7(dir, ".codemap")).isDirectory();
   } catch {
     return false;
   }
 };
 function findRoot(start2) {
-  const from = resolve2(start2);
+  const from = resolve3(start2);
   for (let dir = from; ; dir = dirname(dir)) {
     if (hasMap(dir)) return dir;
     if (dirname(dir) === dir) break;
@@ -6468,10 +6965,10 @@ function findRoot(start2) {
   return gitTopLevel(from);
 }
 function gitTopLevel(start2) {
-  const from = resolve2(start2);
+  const from = resolve3(start2);
   try {
     const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: from, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
-    if (top && existsSync2(top)) return resolve2(top);
+    if (top && existsSync3(top)) return resolve3(top);
   } catch {
   }
   return from;
@@ -6480,13 +6977,22 @@ function gitTopLevel(start2) {
 // src/cli.ts
 var USAGE = [
   "usage: changeflow <command> [args]",
-  "  init                      create the .codemap layout",
+  "  init [<folder>]           create the .codemap layout (in <folder> to map one project of a monorepo)",
   "  summary                   print the code structure and the current map",
   "  export                    write .codemap/.local/proposal.json from the current map",
   "  apply [--by-user]         validate and save .codemap/.local/proposal.json",
   "        [--remove <id>|<from>:<to>[,...]]  with --by-user: let a box or edge the person removed stay removed",
   "  status [--json]           map problems, regrouping needs, unsorted files, outdated boxes",
-  "  owners [--json] <path>... print the box that owns each path"
+  "  owners [--json] <path>... print the box that owns each path",
+  "  protected [--json] <path>...  print the protected rule each path breaks, if any",
+  "  record-run --command=<cmd> [--prompt=<p>] [--session=<s>] [--turn=<n>] [--cwd=<dir>] [--note=<text>] [--json]",
+  "                            save an experiment card for a run starting now",
+  "  runs [--json] [--limit <n>]  list experiment cards, newest first, after attaching results that landed",
+  "  run-result <id|last> [--file <path>] [--set <name>=<value>]... [--note <text>] [--failed]",
+  "                            attach results or a note to a run, or mark it failed",
+  "  sync-runs                 attach results that landed to waiting runs",
+  "  thread [--json] [--limit <n>]  your thread of work: turns, runs and notes, newest first, by session",
+  "  note <text>...            add a note to your thread"
 ].join("\n");
 var Fail = class extends Error {
 };
@@ -6496,9 +7002,17 @@ var FLAGS = {
   export: [],
   apply: ["--by-user", "--remove"],
   status: ["--json"],
-  owners: ["--json"]
+  owners: ["--json"],
+  protected: ["--json"],
+  "record-run": ["--command", "--prompt", "--session", "--turn", "--cwd", "--note", "--json"],
+  runs: ["--json", "--limit"],
+  "run-result": ["--file", "--set", "--note", "--failed"],
+  "sync-runs": [],
+  thread: ["--json", "--limit"],
+  note: []
 };
-var VALUE_FLAGS = /* @__PURE__ */ new Set(["--remove"]);
+var TAKES_ARGS = /* @__PURE__ */ new Set(["init", "owners", "protected", "run-result", "note"]);
+var VALUE_FLAGS = /* @__PURE__ */ new Set(["--remove", "--command", "--prompt", "--session", "--turn", "--cwd", "--note", "--limit", "--file", "--set"]);
 var usage = (message) => new Fail(`error: ${message}
 ${USAGE}`);
 function parseArgs(cmd, rest) {
@@ -6508,7 +7022,9 @@ function parseArgs(cmd, rest) {
   for (let i2 = 0; i2 < rest.length; i2++) {
     const a = rest[i2];
     if (!a.startsWith("--")) {
-      if (cmd !== "owners") throw usage(`"${cmd}" takes no argument "${a}"`);
+      if (!TAKES_ARGS.has(cmd)) throw usage(`"${cmd}" takes no argument "${a}"`);
+      if (cmd === "init" && args2.length > 0) throw usage('"init" takes at most one folder');
+      if (cmd === "run-result" && args2.length > 0) throw usage('"run-result" takes one run id');
       args2.push(a);
       continue;
     }
@@ -6517,7 +7033,7 @@ function parseArgs(cmd, rest) {
     if (!FLAGS[cmd].includes(name2)) throw usage(`unknown flag "${a}" for "${cmd}"`);
     if (VALUE_FLAGS.has(name2)) {
       const v = eq < 0 ? rest[++i2] : a.slice(eq + 1);
-      if (v === void 0 || v.startsWith("--")) throw usage(`${name2} needs a value`);
+      if (v === void 0 || eq < 0 && v.startsWith("--")) throw usage(`${name2} needs a value`);
       (values[name2] ??= []).push(v);
     } else {
       if (eq >= 0) throw usage(`${name2} takes no value`);
@@ -6547,24 +7063,24 @@ var hasEdge = (map, from, to) => (map.boxes[from]?.inferredEdges ?? []).some((e)
 var cmp4 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var json = (v) => JSON.stringify(v, null, 2) + "\n";
 var PROPOSAL_REL = ".codemap/.local/proposal.json";
-var local = (root, name2) => join6(root, ".codemap", ".local", name2);
+var local = (root, name2) => join8(root, ".codemap", ".local", name2);
 function ensureGitignore(root) {
-  const dir = join6(root, ".codemap");
-  mkdirSync(dir, { recursive: true });
-  if (!existsSync3(join6(dir, ".gitignore"))) writeFileSync(join6(dir, ".gitignore"), ".local/\n", "utf8");
+  const dir = join8(root, ".codemap");
+  mkdirSync3(dir, { recursive: true });
+  if (!existsSync4(join8(dir, ".gitignore"))) writeFileSync2(join8(dir, ".gitignore"), ".local/\n", "utf8");
 }
-var writeLocal = (root, name2, text) => {
+var writeLocal = (root, name2, text2) => {
   ensureGitignore(root);
-  mkdirSync(join6(root, ".codemap", ".local"), { recursive: true });
-  writeFileSync(local(root, name2), text, "utf8");
+  mkdirSync3(join8(root, ".codemap", ".local"), { recursive: true });
+  writeFileSync2(local(root, name2), text2, "utf8");
 };
-var readJsonFile = (path3) => JSON.parse(readFileSync(path3, "utf8"));
+var readJsonFile = (path3) => JSON.parse(readFileSync3(path3, "utf8"));
 var sortedBoxes = (map) => Object.values(map.boxes).sort((a, b) => cmp4(a.id, b.id));
 function init2(root) {
-  const dir = join6(root, ".codemap");
+  const dir = join8(root, ".codemap");
   ensureGitignore(root);
-  mkdirSync(join6(dir, "boxes"), { recursive: true });
-  if (!existsSync3(join6(dir, "settings.json"))) writeFileSync(join6(dir, "settings.json"), json({ refreshDescriptionsAfterTurn: false }), "utf8");
+  mkdirSync3(join8(dir, "boxes"), { recursive: true });
+  if (!existsSync4(join8(dir, "settings.json"))) writeFileSync2(join8(dir, "settings.json"), json({ refreshDescriptionsAfterTurn: false }), "utf8");
   return `${root}
 `;
 }
@@ -6595,10 +7111,10 @@ async function exportMap(root) {
 var fmtIssue = (i2) => `${i2.level}${i2.boxId ? ` [${i2.boxId}]` : ""}: ${i2.message}`;
 async function apply(root, byUser, remove) {
   const proposalPath = local(root, "proposal.json");
-  if (!existsSync3(proposalPath)) throw new Fail(`error: no proposal at ${PROPOSAL_REL}; run "changeflow export" first`);
+  if (!existsSync4(proposalPath)) throw new Fail(`error: no proposal at ${PROPOSAL_REL}; run "changeflow export" first`);
   ensureGitignore(root);
-  const boxesDir2 = join6(root, ".codemap", "boxes");
-  const hasBoxFiles = existsSync3(boxesDir2) && readdirSync(boxesDir2).some((n) => n.endsWith(".json"));
+  const boxesDir2 = join8(root, ".codemap", "boxes");
+  const hasBoxFiles = existsSync4(boxesDir2) && readdirSync2(boxesDir2).some((n) => n.endsWith(".json"));
   const current = await loadMap(root);
   if (hasBoxFiles && current.problems.length > 0) {
     throw new Fail(`error: the current map has problems, nothing was saved
@@ -6641,9 +7157,9 @@ ${[...parsed.issues, ...first.issues].map(fmtIssue).join("\n")}`);
   const boxes = sortedBoxes(result);
   const keep = new Set(boxes.map((b) => b.id));
   for (const b of boxes) await saveBox(root, b);
-  const dir = join6(root, ".codemap", "boxes");
+  const dir = join8(root, ".codemap", "boxes");
   const removed = [];
-  for (const name2 of existsSync3(dir) ? readdirSync(dir).sort() : []) {
+  for (const name2 of existsSync4(dir) ? readdirSync2(dir).sort() : []) {
     if (!name2.endsWith(".json")) continue;
     const id = name2.slice(0, -".json".length);
     if (keep.has(id)) continue;
@@ -6662,8 +7178,8 @@ ${[...parsed.issues, ...first.issues].map(fmtIssue).join("\n")}`);
   const assignment = assignFiles(result, index);
   const fresh = boxFingerprints(result, index, assignment);
   writeLocal(root, "fingerprints.json", json(mergeFingerprints(previous, fresh, current.map, result)));
-  rmSync(proposalPath, { force: true });
-  rmSync(local(root, "snapshot.json"), { force: true });
+  rmSync2(proposalPath, { force: true });
+  rmSync2(local(root, "snapshot.json"), { force: true });
   const areas = boxes.filter((b) => b.kind === "area").length;
   const modules = boxes.filter((b) => b.kind === "module").length;
   const c = final.coverage;
@@ -6713,7 +7229,7 @@ async function status(root, asJson) {
   }
   let outdated = [];
   const fpPath = local(root, "fingerprints.json");
-  if (existsSync3(fpPath)) {
+  if (existsSync4(fpPath)) {
     try {
       outdated = outdatedBoxes(readJsonFile(fpPath), boxFingerprints(map, index, assignment));
     } catch {
@@ -6741,12 +7257,12 @@ ${problems.map((p) => `  ${p.file}: ${p.message}`).join("\n")}
 `;
   return out2;
 }
+var normPaths = (root, paths) => paths.map((p) => {
+  const rel = isAbsolute(p) ? relative2(root, p) : p;
+  return toPosix(rel).replace(/^(\.\/)+/, "");
+});
 async function owners(root, paths, asJson) {
-  const norm = paths.map((p) => {
-    const abs2 = isAbsolute(p) ? p : null;
-    const rel = abs2 ? relative(root, abs2) : p;
-    return toPosix(rel).replace(/^(\.\/)+/, "");
-  });
+  const norm = normPaths(root, paths);
   const files = {};
   for (const p of norm) {
     files[p] = {
@@ -6770,6 +7286,163 @@ async function owners(root, paths, asJson) {
   if (asJson) return json(result);
   return Object.entries(result).map(([p, id]) => `${p}	${id ?? "-"}`).join("\n") + "\n";
 }
+function readSettings(root) {
+  try {
+    return readJsonFile(join8(root, ".codemap", "settings.json"));
+  } catch {
+    return {};
+  }
+}
+async function protectedCmd(root, paths, asJson) {
+  const settings = parseProtectSettings(readSettings(root));
+  const { map } = await loadMap(root);
+  const hits = protectedHits(map, settings.rules, normPaths(root, paths));
+  if (asJson) {
+    const out2 = {};
+    for (const h of hits) out2[h.path] = describeRule(h.rule);
+    return json({ mode: settings.mode, hits: out2 });
+  }
+  if (hits.length === 0) return "No protected paths.\n";
+  return hits.map((h) => `${h.path}	${describeRule(h.rule)}`).join("\n") + "\n";
+}
+var one = (values, flag) => values[flag]?.[values[flag].length - 1];
+var fmtNum = (n) => Math.abs(n) >= 1e3 || n === Math.trunc(n) ? String(n) : n.toPrecision(4).replace(/\.?0+$/, "");
+var fmtDelta = (d) => d === null || d === 0 ? "" : ` (${d > 0 ? "+" : ""}${fmtNum(d)})`;
+function recordRunCmd(root, values, asJson) {
+  const command = one(values, "--command");
+  if (!command || command.trim() === "") throw usage("record-run needs --command");
+  const turn = Number(one(values, "--turn") ?? 0);
+  return loadMap(root).then(({ map }) => {
+    const card = recordRun(root, map, {
+      command,
+      prompt: one(values, "--prompt"),
+      session: one(values, "--session"),
+      turn: Number.isInteger(turn) && turn >= 0 ? turn : 0,
+      cwd: one(values, "--cwd"),
+      note: one(values, "--note")
+    });
+    return asJson ? json(card) : `Recorded run ${card.id} (${card.changed.length} files changed since ${card.base ? `run ${card.base}` : "the last commit"}).
+`;
+  });
+}
+function runLines(map, cards, c) {
+  const label2 = (id) => map.boxes[id]?.name.value ?? id;
+  const lines = [`${c.id}  ${c.at.slice(0, 16).replace("T", " ")}  ${c.command}`];
+  if (c.prompt) lines.push(`  why: ${c.prompt.split("\n")[0].slice(0, 200)}`);
+  if (c.note) lines.push(`  note: ${c.note}`);
+  const since = c.base ? `since run ${c.base}` : "since the last commit";
+  lines.push(c.changed.length === 0 ? `  changed: nothing ${since}` : `  changed ${since}: ${c.boxes.length ? c.boxes.map(label2).join(", ") : "unsorted files"} (${c.changed.length} files: ${c.changed.slice(0, 6).join(", ")}${c.changed.length > 6 ? ", ..." : ""})`);
+  if (c.result.status === "pending") lines.push("  result: waiting");
+  else if (c.result.status === "failed") lines.push("  result: failed");
+  else lines.push(`  result (${c.result.source}): ${runMetrics(cards, c.id).map((m) => `${m.name} ${fmtNum(m.value)}${fmtDelta(m.delta)}`).join(", ")}`);
+  if (c.snapshot) lines.push(`  code: ${c.snapshot}`);
+  return lines.join("\n");
+}
+async function runsCmd(root, values, asJson) {
+  syncRunResults(root, parseExperimentSettings(readSettings(root)));
+  const cards = loadRuns(root);
+  const raw = one(values, "--limit");
+  const limit = raw === void 0 ? 10 : Number(raw);
+  if (!Number.isInteger(limit) || limit < 1) throw usage("--limit needs a whole number of at least 1");
+  const shown = cards.slice(-limit).reverse();
+  if (asJson) return json(shown.map((c) => ({ ...c, metrics: runMetrics(cards, c.id) })));
+  if (shown.length === 0) return "No runs recorded yet.\n";
+  const { map } = await loadMap(root);
+  return shown.map((c) => runLines(map, cards, c)).join("\n\n") + "\n";
+}
+function runResultCmd(root, ref, values, flags2) {
+  if (!ref) throw usage('run-result needs a run id or "last"');
+  const cards = loadRuns(root);
+  const card = findRun(cards, ref);
+  if (!card) throw new Fail(`error: run-result: no run "${ref}"; see "changeflow runs"`);
+  const file = one(values, "--file");
+  const sets = values["--set"] ?? [];
+  const note = one(values, "--note");
+  if (!file && sets.length === 0 && note === void 0 && !flags2.has("--failed")) throw usage("run-result needs --file, --set, --note or --failed");
+  if (flags2.has("--failed") && (file || sets.length > 0)) throw usage("--failed cannot be combined with --file or --set");
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  if (file || sets.length > 0) {
+    const metrics = {};
+    let source = "set by hand";
+    let sourceMtime = 0;
+    if (file) {
+      const rel = toPosix(isAbsolute(file) ? relative2(root, file) : file);
+      let text2;
+      try {
+        text2 = readFileSync3(join8(root, rel), "utf8");
+        sourceMtime = statSync3(join8(root, rel)).mtimeMs;
+      } catch {
+        throw new Fail(`error: run-result: cannot read "${file}"`);
+      }
+      const read = readMetrics(text2, rel);
+      if (!read) throw new Fail(`error: run-result: "${file}" has no numeric metrics (a JSON object, or JSON lines)`);
+      Object.assign(metrics, read);
+      source = rel;
+    }
+    for (const kv of sets) {
+      const at = kv.indexOf("=");
+      const name2 = at > 0 ? kv.slice(0, at).trim() : "";
+      const value = Number(kv.slice(at + 1));
+      if (!name2 || at < 0 || kv.slice(at + 1).trim() === "" || !Number.isFinite(value)) throw usage(`--set "${kv}" is not <name>=<number>`);
+      metrics[name2] = value;
+    }
+    card.result = { status: "done", at: now, source, sourceMtime, metrics };
+  }
+  if (flags2.has("--failed")) card.result = { status: "failed", at: now };
+  if (note !== void 0) card.note = note.slice(0, MAX_NOTE_CHARS);
+  saveRun(root, card);
+  return `Updated run ${card.id}.
+`;
+}
+var stamp = (iso) => iso.slice(0, 16).replace("T", " ");
+var firstLine = (t, n) => {
+  const l = t.split("\n").map((x) => x.trim()).find((x) => x !== "") ?? "";
+  return l.length > n ? `${l.slice(0, n - 1)}\u2026` : l;
+};
+async function threadCmd(root, values, asJson) {
+  syncRunResults(root, parseExperimentSettings(readSettings(root)));
+  const raw = one(values, "--limit");
+  const limit = raw === void 0 ? 30 : Number(raw);
+  if (!Number.isInteger(limit) || limit < 1) throw usage("--limit needs a whole number of at least 1");
+  const { map } = await loadMap(root);
+  const items = buildThread(root, map).slice(-limit).reverse();
+  if (asJson) return json(items);
+  if (items.length === 0) return "Your thread is empty. Turns, runs and notes are added as you work.\n";
+  const label2 = (id) => map.boxes[id]?.name.value ?? id;
+  const out2 = [];
+  let session = null;
+  for (const it of items) {
+    if (it.session !== session) {
+      session = it.session;
+      out2.push(`${out2.length ? "\n" : ""}Session ${session ? session.slice(0, 8) : "(outside a session)"}`);
+    }
+    if (it.kind === "note") {
+      out2.push(`  ${stamp(it.at)}  note: ${it.text}`);
+      continue;
+    }
+    if (it.kind === "run") {
+      const c = it.card;
+      const result = c.result.status === "pending" ? "waiting for results" : c.result.status === "failed" ? "failed" : it.metrics.map((m) => `${m.name} ${fmtNum(m.value)}${fmtDelta(m.delta)}`).join(", ");
+      out2.push(`  ${stamp(c.at)}  run ${c.id}: ${firstLine(c.command, 100)} -> ${result}${c.note ? ` (note: ${c.note})` : ""}`);
+      continue;
+    }
+    const did = it.boxes.length ? `changed ${it.boxes.map(label2).join(", ")} (${it.files.length} files)` : it.files.length ? `changed ${it.files.length} unsorted files` : it.ranShell ? "ran commands" : "no code changes";
+    out2.push(`  ${stamp(it.at)}  turn ${it.turn}: "${firstLine(it.prompt, 120)}" -> ${did}${it.runs.length ? `; launched run ${it.runs.join(", ")}` : ""}`);
+    if (it.message) out2.push(`      AI: ${firstLine(it.message, 160)}`);
+  }
+  return out2.join("\n") + "\n";
+}
+function initRoot(cwd, folder) {
+  if (folder === void 0) return gitTopLevel(cwd);
+  const dir = resolve4(cwd, folder);
+  let isDir = false;
+  try {
+    isDir = statSync3(dir).isDirectory();
+  } catch {
+  }
+  if (!isDir) throw new Fail(`error: init: "${folder}" is not a folder`);
+  return dir;
+}
 async function run2(argv, cwd) {
   const [cmd, ...rest] = argv;
   try {
@@ -6778,7 +7451,7 @@ async function run2(argv, cwd) {
     const byUser = flags2.has("--by-user");
     const remove = parseRemovals(values["--remove"] ?? []);
     if (!byUser && (remove.boxes.length > 0 || remove.edges.length > 0)) throw usage("--remove needs --by-user");
-    const root = cmd === "init" ? gitTopLevel(resolve3(cwd)) : findRoot(resolve3(cwd));
+    const root = cmd === "init" ? initRoot(resolve4(cwd), args2[0]) : findRoot(resolve4(cwd));
     const asJson = flags2.has("--json");
     let out2;
     switch (cmd) {
@@ -6797,6 +7470,34 @@ async function run2(argv, cwd) {
       case "status":
         out2 = await status(root, asJson);
         break;
+      case "protected":
+        out2 = await protectedCmd(root, args2, asJson);
+        break;
+      case "record-run":
+        out2 = await recordRunCmd(root, values, asJson);
+        break;
+      case "runs":
+        out2 = await runsCmd(root, values, asJson);
+        break;
+      case "run-result":
+        out2 = runResultCmd(root, args2[0], values, flags2);
+        break;
+      case "thread":
+        out2 = await threadCmd(root, values, asJson);
+        break;
+      case "note": {
+        const text2 = args2.join(" ").trim();
+        if (text2 === "") throw usage("note needs some text");
+        addNote(root, text2);
+        out2 = "Noted.\n";
+        break;
+      }
+      case "sync-runs": {
+        const ids = syncRunResults(root, parseExperimentSettings(readSettings(root)));
+        out2 = ids.length ? `Results attached to: ${ids.join(", ")}
+` : "No new results.\n";
+        break;
+      }
       default:
         out2 = await owners(root, args2, asJson);
     }
@@ -6808,7 +7509,7 @@ async function run2(argv, cwd) {
 }
 
 // src/main.ts
-setWasmDir(join7(dirname2(fileURLToPath(import.meta.url)), "wasm"));
+setWasmDir(join9(dirname2(fileURLToPath(import.meta.url)), "wasm"));
 var r = await run2(process.argv.slice(2), process.cwd());
 if (r.out) process.stdout.write(r.out);
 if (r.err) process.stderr.write(r.err);
